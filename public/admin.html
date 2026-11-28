@@ -285,20 +285,7 @@ async function loadProducts(){
   } catch(e){$('status').textContent=e.message}
 }
 
-$('loginForm').addEventListener('submit', async e=>{
-  e.preventDefault();
 
-  $('loginBtn').disabled=true;
-  $('message').textContent='लॉगिन हो रहा है...';
-
-  try {
-    await api('/api/admin/login',{
-      method:'POST',
-      body:JSON.stringify({
-        username:$('username').value.trim(),
-        password:$('password').value
-      })
-    });
 
     $('login').style.display='none';
     $('dashboard').style.display='block';
