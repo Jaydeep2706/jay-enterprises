@@ -286,19 +286,7 @@ async function loadProducts(){
 
 
 
-    $('login').style.display='none';
-    $('dashboard').style.display='block';
-    $('message').textContent='';
-
-    loadProducts();
-    loadOrders();
-
-  } catch(err) {
-    $('message').textContent=err.message;
-  } finally {
-    $('loginBtn').disabled=false;
-  }
-});
+   
 
   checkLogin();
   function escapeHtml(value){
