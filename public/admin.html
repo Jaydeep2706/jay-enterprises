@@ -89,12 +89,54 @@ $('loginForm').addEventListener('submit', async e=>{
     $('dashboard').style.display='block';
     $('message').textContent='';
     loadProducts();
+    loadOrders();
   } catch(err) {
     $('message').textContent=err.message;
   } finally {
     $('loginBtn').disabled=false;
   }
 });
+
+async function loadOrders(){
+  try {
+    const orders = await api('/api/admin/orders');
+
+    $('orders').innerHTML = orders.map(o => `
+      <div class="item">
+        <h3>ऑर्डर नंबर: ${o.id}</h3>
+        <b>ग्राहक:</b> ${escapeHtml(o.customer_name)}<br>
+        <b>मोबाइल:</b> ${escapeHtml(o.phone)}<br>
+        <b>पता:</b> ${escapeHtml(o.address)}<br>
+        <b>गाँव:</b> ${escapeHtml(o.village || '')}<br>
+        <b>कुल राशि:</b> ₹${o.total}<br>
+        <b>डिलीवरी:</b> ₹${o.delivery_fee}<br>
+        <b>दिनांक:</b> ${new Date(o.created_at).toLocaleString('hi-IN')}<br>
+        <b>स्थिति:</b>
+        <select onchange="updateOrderStatus(${o.id},this.value)">
+          ${['नया','स्वीकार','तैयार','रास्ते में','डिलीवर','रद्द'].map(s =>
+            `<option value="${s}" ${o.status===s?'selected':''}>${s}</option>`
+          ).join('')}
+        </select>
+      </div>
+    `).join('') || 'अभी कोई ऑर्डर नहीं है।';
+
+  } catch(e) {
+    $('orders').textContent = e.message;
+  }
+}
+
+async function updateOrderStatus(id,status){
+  try {
+    await api('/api/admin/orders/'+id,{
+      method:'PATCH',
+      body:JSON.stringify({status:status})
+    });
+    alert('ऑर्डर की स्थिति अपडेट हो गई।');
+    loadOrders();
+  } catch(e) {
+    alert(e.message);
+  }
+}
 
 async function checkLogin(){
   try {
