@@ -71,7 +71,7 @@ async function api(url, options={}) {
   if(!response.ok) throw new Error(data.error || 'कुछ समस्या हुई');
   return data;
 }
-
+alert('Login Form मिला');
 $('loginForm').addEventListener('submit', async e=>{
   e.preventDefault();
   alert('लॉगिन बटन दबाया गया');
