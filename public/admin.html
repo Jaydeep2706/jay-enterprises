@@ -74,6 +74,7 @@ async function api(url, options={}) {
 
 $('loginForm').addEventListener('submit', async e=>{
   e.preventDefault();
+  alert('लॉगिन बटन दबाया गया');
   $('loginBtn').disabled=true;
   $('message').textContent='लॉगिन हो रहा है...';
   try {
