@@ -112,7 +112,7 @@ async function loadOrders(){
         <b>डिलीवरी:</b> ₹${o.delivery_fee}<br>
         <b>दिनांक:</b> ${new Date(o.created_at).toLocaleString('hi-IN')}<br>
         <b>स्थिति:</b>
-        <select onchange="updateOrderStatus(${o.id},this.value)">
+        <select onchange="updateOrderStatus(${o.id},this.value,'${escapeHtml(o.phone)}')">
           ${['नया','स्वीकार','तैयार','रास्ते में','डिलीवर','रद्द'].map(s =>
             `<option value="${s}" ${o.status===s?'selected':''}>${s}</option>`
           ).join('')}
@@ -125,7 +125,35 @@ async function loadOrders(){
   }
 }
 
-async function updateOrderStatus(id,status){
+async function updateOrderStatus(id,status,phone){
+  const wa = window.open('about:blank','_blank');
+
+  try {
+    await api('/api/admin/orders/'+id,{
+      method:'PATCH',
+      body:JSON.stringify({status:status})
+    });
+
+    const digits = String(phone || '').replace(/\D/g,'');
+    const number = digits.length === 10 ? '91'+digits : digits;
+
+    const message =
+      `जय इंटरप्राइजेस\n\nआपका ऑर्डर नंबर ${id}\nकी नई स्थिति: ${status}\n\nधन्यवाद!`;
+
+    if(wa){
+      wa.location.href =
+        'https://wa.me/'+number+'?text='+encodeURIComponent(message);
+    } else {
+      alert('ऑर्डर अपडेट हो गया। WhatsApp खोलने के लिए पॉप-अप अनुमति दें।');
+    }
+
+    loadOrders();
+
+  } catch(e) {
+    if(wa) wa.close();
+    alert(e.message);
+  }
+}
   try {
     await api('/api/admin/orders/'+id,{
       method:'PATCH',
