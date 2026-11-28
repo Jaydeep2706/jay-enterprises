@@ -112,7 +112,7 @@ async function loadOrders(){
         <b>डिलीवरी:</b> ₹${o.delivery_fee}<br>
         <b>दिनांक:</b> ${new Date(o.created_at).toLocaleString('hi-IN')}<br>
         <b>स्थिति:</b>
-        <select onchange="updateOrderStatus(${o.id},this.value,'${escapeHtml(o.phone)}')">
+        <select onchange="updateOrderStatus(${o.id},this.value,'${o.phone}','${encodeURIComponent(o.customer_name || '')}',${Number(o.total) || 0},${Number(o.delivery_fee) || 0})">
           ${['नया','स्वीकार','तैयार','रास्ते में','डिलीवर','रद्द'].map(s =>
             `<option value="${s}" ${o.status===s?'selected':''}>${s}</option>`
           ).join('')}
@@ -125,7 +125,54 @@ async function loadOrders(){
   }
 }
 
-async function updateOrderStatus(id,status,phone){
+async function updateOrderStatus(id,status,phone,name,total,deliveryFee){
+  try {
+    await api('/api/admin/orders/'+id,{
+      method:'PATCH',
+      body:JSON.stringify({status:status})
+    });
+
+    const digits = String(phone || '').replace(/\D/g,'');
+    const number = digits.length === 10 ? '91'+digits : digits;
+
+    const customerName = decodeURIComponent(name || '');
+    const subtotal = Number(total) || 0;
+    const delivery = Number(deliveryFee) || 0;
+    const grandTotal = subtotal + delivery;
+
+    const statusMessages = {
+      'नया':'हमें आपका ऑर्डर मिल गया है।',
+      'स्वीकार':'आपका ऑर्डर स्वीकार कर लिया गया है।',
+      'तैयार':'आपका सामान तैयार है।',
+      'रास्ते में':'आपका सामान डिलीवरी के लिए निकल चुका है।',
+      'डिलीवर':'आपका सामान पहुँचा दिया गया है।',
+      'रद्द':'आपका ऑर्डर रद्द कर दिया गया है।'
+    };
+
+    const message =
+      `जय इंटरप्राइजेस\n\n`+
+      `नमस्कार ${customerName} जी,\n\n`+
+      `आपका ऑर्डर नंबर ${id}\n`+
+      `${statusMessages[status] || 'ऑर्डर की स्थिति अपडेट हुई है।'}\n\n`+
+      `सामान की राशि: ₹${subtotal.toFixed(2)}\n`+
+      `डिलीवरी शुल्क: ₹${delivery.toFixed(2)}\n`+
+      `कुल राशि: ₹${grandTotal.toFixed(2)}\n\n`+
+      `धन्यवाद!\nजय इंटरप्राइजेस`;
+
+    loadOrders();
+
+    const wa = window.open(
+      'https://wa.me/'+number+'?text='+encodeURIComponent(message),
+      '_blank'
+    );
+
+    if(!wa){
+      alert('ऑर्डर अपडेट हो गया। WhatsApp खोलने के लिए पॉप-अप अनुमति दें।');
+    }
+  } catch(e) {
+    alert(e.message);
+  }
+}
   try {
     await api('/api/admin/orders/'+id,{
       method:'PATCH',
