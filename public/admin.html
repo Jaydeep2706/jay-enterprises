@@ -284,7 +284,37 @@ async function loadProducts(){
     ).join('') || 'अभी कोई सामान नहीं है';
   } catch(e){$('status').textContent=e.message}
 }
-checkLogin();
+
+$('loginForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+
+  $('loginBtn').disabled=true;
+  $('message').textContent='लॉगिन हो रहा है...';
+
+  try {
+    await api('/api/admin/login',{
+      method:'POST',
+      body:JSON.stringify({
+        username:$('username').value.trim(),
+        password:$('password').value
+      })
+    });
+
+    $('login').style.display='none';
+    $('dashboard').style.display='block';
+    $('message').textContent='';
+
+    loadProducts();
+    loadOrders();
+
+  } catch(err) {
+    $('message').textContent=err.message;
+  } finally {
+    $('loginBtn').disabled=false;
+  }
+});
+
+  checkLogin();
   function escapeHtml(value){
   return String(value ?? '').replace(/[&<>"']/g,c=>({
     '&':'&amp;',
