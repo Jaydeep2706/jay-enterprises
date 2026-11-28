@@ -126,6 +126,7 @@ async function loadOrders(){
 }
 
 async function updateOrderStatus(id,status,phone){
+  async function checkLogin(){
   try {
     await api('/api/admin/orders/'+id,{
       method:'PATCH',
