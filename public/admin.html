@@ -127,6 +127,7 @@ $('loginForm').addEventListener('submit', async e=>{
   }
 });
 
+
 async function loadStats(){
   try {
     const stats = await api('/api/admin/stats');
@@ -134,12 +135,24 @@ async function loadStats(){
     $('todayOrders').textContent = stats.today_orders;
     $('todaySales').textContent =
       '₹' + Number(stats.today_sales).toFixed(2);
+
+    $('weeklyOrders').textContent = stats.weekly_orders;
+    $('weeklySales').textContent =
+      '₹' + Number(stats.weekly_sales).toFixed(2);
+
+    $('monthlyOrders').textContent = stats.monthly_orders;
+    $('monthlySales').textContent =
+      '₹' + Number(stats.monthly_sales).toFixed(2);
+
     $('totalOrders').textContent = stats.total_orders;
+    $('totalSales').textContent =
+      '₹' + Number(stats.total_sales).toFixed(2);
 
   } catch(e) {
     $('status').textContent = e.message;
   }
 }
+
 
 async function loadOrders(){
   try {
