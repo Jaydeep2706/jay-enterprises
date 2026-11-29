@@ -274,6 +274,7 @@ app.get('/api/admin/orders', requireAdmin, async (req, res) => {
   }
 });
 
+
 app.get('/api/admin/stats', requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(`
@@ -281,16 +282,44 @@ app.get('/api/admin/stats', requireAdmin, async (req, res) => {
         COUNT(*) FILTER (
           WHERE created_at::date = CURRENT_DATE
         ) AS today_orders,
+
         COALESCE(
           SUM(total + delivery_fee) FILTER (
             WHERE created_at::date = CURRENT_DATE
           ), 0
         ) AS today_sales,
-        COUNT(*) AS total_orders
+
+        COUNT(*) FILTER (
+          WHERE created_at >= date_trunc('week', CURRENT_DATE)
+        ) AS weekly_orders,
+
+        COALESCE(
+          SUM(total + delivery_fee) FILTER (
+            WHERE created_at >= date_trunc('week', CURRENT_DATE)
+          ), 0
+        ) AS weekly_sales,
+
+        COUNT(*) FILTER (
+          WHERE created_at >= date_trunc('month', CURRENT_DATE)
+        ) AS monthly_orders,
+
+        COALESCE(
+          SUM(total + delivery_fee) FILTER (
+            WHERE created_at >= date_trunc('month', CURRENT_DATE)
+          ), 0
+        ) AS monthly_sales,
+
+        COUNT(*) AS total_orders,
+
+        COALESCE(
+          SUM(total + delivery_fee), 0
+        ) AS total_sales
+
       FROM orders
     `);
 
     res.json(result.rows[0]);
+
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'रिपोर्ट लोड नहीं हुई' });
