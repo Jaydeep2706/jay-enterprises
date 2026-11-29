@@ -137,7 +137,7 @@ app.get('/health', async (req, res) => {
 app.get('/api/products', async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, name, name_en, price, category, image, active FROM products WHERE active = 1 ORDER BY id DESC'
+      'SELECT id, name, name_en, price, category, image, active, stock FROM products WHERE active = 1 ORDER BY id DESC'
     );
     res.json(result.rows);
   } catch (error) {
