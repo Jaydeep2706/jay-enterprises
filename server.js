@@ -75,7 +75,10 @@ async function initDatabase() {
       active INTEGER DEFAULT 1,
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
-
+await pool.query(`
+  ALTER TABLE products
+  ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0
+`);
     CREATE TABLE IF NOT EXISTS orders (
       id SERIAL PRIMARY KEY,
       customer_name TEXT NOT NULL,
@@ -166,13 +169,18 @@ app.post('/api/orders', async (req, res) => {
       }
 
       const product = await client.query(
-        'SELECT id, name, price FROM products WHERE id = $1 AND active = 1',
-        [productId]
-      );
+  'SELECT id, name, price, stock FROM products WHERE id = $1 AND active = 1 FOR UPDATE',
+  [productId]
+);
 
       if (product.rowCount === 0) throw new Error('सामान उपलब्ध नहीं है');
 
       const p = product.rows[0];
+      if (Number(p.stock) < quantity) {
+  throw new Error(
+    `${p.name} का पर्याप्त स्टॉक उपलब्ध नहीं है। उपलब्ध मात्रा: ${p.stock}`
+  );
+      }
       total += Number(p.price) * quantity;
       verifiedItems.push({ ...p, quantity });
     }
@@ -185,7 +193,12 @@ app.post('/api/orders', async (req, res) => {
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [customer_name, phone, address, village || '', total, deliveryFee]
     );
-
+      await client.query(
+        `UPDATE products
+         SET stock = stock - $1
+         WHERE id = $2`,
+        [item.quantity, item.id]
+      );
     for (const item of verifiedItems) {
       await client.query(
         `INSERT INTO order_items
