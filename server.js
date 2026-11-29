@@ -376,7 +376,7 @@ app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
 });
 
 app.post('/api/admin/products', requireAdmin, async (req, res) => {
-  const { name, name_en, price, category, image } = req.body;
+  const { name, name_en, price, category, image, stock } = req.body;
 
   if (!name || !Number.isFinite(Number(price)) || Number(price) < 0) {
     return res.status(400).json({ error: 'सामान का नाम और सही कीमत भरें' });
@@ -384,9 +384,9 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
 
   try {
     const result = await pool.query(
-      `INSERT INTO products (name, name_en, price, category, image)
-       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [name, name_en || '', price, category || '', image || '']
+      `INSERT INTO products (name, name_en, price, category, image, stock)
+ VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+[name, name_en || '', price, category || '', image || '', Math.max(0, parseInt(stock, 10) || 0)]
     );
     res.status(201).json(result.rows[0]);
   } catch (error) {
