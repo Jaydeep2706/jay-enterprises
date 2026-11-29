@@ -38,12 +38,33 @@ button{background:#075e54;color:white;border:0;border-radius:6px}
 </div>
 
 <div class="box">
-  <h3>आज की बिक्री रिपोर्ट</h3>
-  <p>आज के कुल ऑर्डर: <b id="todayOrders">0</b></p>
-  <p>आज की कुल बिक्री: <b id="todaySales">₹0</b></p>
-  <p>अब तक के कुल ऑर्डर: <b id="totalOrders">0</b></p>
+  <div class="box">
+  <h3>बिक्री रिपोर्ट</h3>
+
+  <h4>आज की रिपोर्ट</h4>
+  <p>कुल ऑर्डर: <b id="todayOrders">0</b></p>
+  <p>कुल बिक्री: <b id="todaySales">₹0</b></p>
+
+  <hr>
+
+  <h4>इस सप्ताह की रिपोर्ट</h4>
+  <p>कुल ऑर्डर: <b id="weeklyOrders">0</b></p>
+  <p>कुल बिक्री: <b id="weeklySales">₹0</b></p>
+
+  <hr>
+
+  <h4>इस महीने की रिपोर्ट</h4>
+  <p>कुल ऑर्डर: <b id="monthlyOrders">0</b></p>
+  <p>कुल बिक्री: <b id="monthlySales">₹0</b></p>
+
+  <hr>
+
+  <h4>अब तक की कुल बिक्री</h4>
+  <p>कुल ऑर्डर: <b id="totalOrders">0</b></p>
+  <p>कुल बिक्री: <b id="totalSales">₹0</b></p>
+
   <button onclick="loadStats()">रिपोर्ट अपडेट करें</button>
-</div>
+  </div>
 
 <div class="box">
 <h3>नया सामान जोड़ें</h3>
