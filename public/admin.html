@@ -40,7 +40,17 @@ button{background:#075e54;color:white;border:0;border-radius:6px}
 <div class="box">
   <div class="box">
   <h3>बिक्री रिपोर्ट</h3>
+<hr>
 
+<h3>सबसे ज्यादा बिकने वाले सामान</h3>
+
+<div id="topProducts">
+  रिपोर्ट लोड हो रही है...
+</div>
+
+<button onclick="loadTopProducts()">
+  सामान की रिपोर्ट अपडेट करें
+</button>
   <h4>आज की रिपोर्ट</h4>
   <p>कुल ऑर्डर: <b id="todayOrders">0</b></p>
   <p>कुल बिक्री: <b id="todaySales">₹0</b></p>
@@ -120,6 +130,7 @@ $('loginForm').addEventListener('submit', async e=>{
     loadProducts();
     loadOrders();
     loadStats();
+    loadTopProducts();
   } catch(err) {
     $('message').textContent=err.message;
   } finally {
@@ -127,7 +138,22 @@ $('loginForm').addEventListener('submit', async e=>{
   }
 });
 
+async function loadTopProducts(){
+  try {
+    const products = await api('/api/admin/top-products');
 
+    $('topProducts').innerHTML = products.map((p, index) => `
+      <div class="item">
+        <b>${index + 1}. ${escapeHtml(p.product_name)}</b><br>
+        कुल बिकी मात्रा: ${p.total_quantity}<br>
+        कुल बिक्री: ₹${Number(p.total_sales).toFixed(2)}
+      </div>
+    `).join('') || 'अभी कोई बिक्री नहीं हुई है।';
+
+  } catch(e) {
+    $('topProducts').textContent = e.message;
+  }
+}
 async function loadStats(){
   try {
     const stats = await api('/api/admin/stats');
