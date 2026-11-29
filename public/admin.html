@@ -377,23 +377,6 @@ async function deleteProduct(id){
   }
 }
 
-async function loadProducts(){
-  try {
-    const data=await api('/api/products');
-    $('products').innerHTML=data.map(p=>
-      `<div class="item">
-        ${p.image ? `<img src="${escapeHtml(p.image)}" style="width:100px;height:100px;object-fit:contain;"><br>` : ''}
-        <b>${escapeHtml(p.name)}</b> — ₹${p.price}<br>
-        <button onclick="editProduct(${p.id})">Edit करें</button>
-        <button onclick="deleteProduct(${p.id})" style="background:#c62828;">Delete करें</button>
-      </div>`
-    ).join('') || 'अभी कोई सामान नहीं है';
-  } catch(e){$('status').textContent=e.message}
-}
-
-
-
-   
 
   checkLogin();
   function escapeHtml(value){
