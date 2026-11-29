@@ -195,35 +195,23 @@ app.post('/api/orders', async (req, res) => {
       [customer_name, phone, address, village || '', total, deliveryFee]
     );
       
-    for (const item of verifiedItems) {
-      await client.query(
-        `INSERT INTO order_items
-         (order_id, product_id, product_name, price, quantity)
-         VALUES ($1, $2, $3, $4, $5)`,
-        [order.rows[0].id, item.id, item.name, item.price, item.quantity]
-           await client.query(
-        `UPDATE products
-         SET stock = stock - $1
-         WHERE id = $2`,
-        [item.quantity, item.id]
-      );
-    }
+    
+for (const item of verifiedItems) {
+  await client.query(
+    `INSERT INTO order_items
+     (order_id, product_id, product_name, price, quantity)
+     VALUES ($1, $2, $3, $4, $5)`,
+    [order.rows[0].id, item.id, item.name, item.price, item.quantity]
+  );
 
-    await client.query('COMMIT');
-    res.status(201).json({
-      message: 'आपका ऑर्डर दर्ज हो गया',
-      order_id: order.rows[0].id,
-      total,
-      delivery_fee: deliveryFee,
-      grand_total: total + deliveryFee
-    });
-  } catch (error) {
-    await client.query('ROLLBACK');
-    res.status(400).json({ error: error.message || 'ऑर्डर दर्ज नहीं हो सका' });
-  } finally {
-    client.release();
-  }
-});
+  await client.query(
+    `UPDATE products
+     SET stock = stock - $1
+     WHERE id = $2`,
+    [item.quantity, item.id]
+  );
+}
+
 
 app.post('/api/admin/login', loginLimiter, async (req, res) => {
   try {
