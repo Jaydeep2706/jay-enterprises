@@ -74,11 +74,8 @@ async function initDatabase() {
       image TEXT DEFAULT '',
       active INTEGER DEFAULT 1,
       created_at TIMESTAMPTZ DEFAULT NOW()
-    );
-await pool.query(`
-  ALTER TABLE products
-  ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0
-`);
+        );
+
     CREATE TABLE IF NOT EXISTS orders (
       id SERIAL PRIMARY KEY,
       customer_name TEXT NOT NULL,
@@ -100,6 +97,10 @@ await pool.query(`
       price NUMERIC(10,2) NOT NULL,
       quantity INTEGER NOT NULL
     );
+  `);
+    await pool.query(`
+    ALTER TABLE products
+    ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0
   `);
 
   const admin = await pool.query(
