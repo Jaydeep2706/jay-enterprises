@@ -274,6 +274,29 @@ app.get('/api/admin/orders', requireAdmin, async (req, res) => {
   }
 });
 
+app.get('/api/admin/stats', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        COUNT(*) FILTER (
+          WHERE created_at::date = CURRENT_DATE
+        ) AS today_orders,
+        COALESCE(
+          SUM(total + delivery_fee) FILTER (
+            WHERE created_at::date = CURRENT_DATE
+          ), 0
+        ) AS today_sales,
+        COUNT(*) AS total_orders
+      FROM orders
+    `);
+
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'रिपोर्ट लोड नहीं हुई' });
+  }
+});
+
 
 app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
   const allowed = ['नया', 'स्वीकार', 'तैयार', 'रास्ते में', 'डिलीवर', 'रद्द'];
