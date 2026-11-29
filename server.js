@@ -194,18 +194,18 @@ app.post('/api/orders', async (req, res) => {
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [customer_name, phone, address, village || '', total, deliveryFee]
     );
-      await client.query(
-        `UPDATE products
-         SET stock = stock - $1
-         WHERE id = $2`,
-        [item.quantity, item.id]
-      );
+      
     for (const item of verifiedItems) {
       await client.query(
         `INSERT INTO order_items
          (order_id, product_id, product_name, price, quantity)
          VALUES ($1, $2, $3, $4, $5)`,
         [order.rows[0].id, item.id, item.name, item.price, item.quantity]
+           await client.query(
+        `UPDATE products
+         SET stock = stock - $1
+         WHERE id = $2`,
+        [item.quantity, item.id]
       );
     }
 
