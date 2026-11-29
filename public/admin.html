@@ -359,6 +359,35 @@ async function loadProducts(){
     "'":'&#39;'
   }[c]));
   }
+  async function addProduct(){
+  try {
+    await api('/api/admin/products',{
+      method:'POST',
+      body:JSON.stringify({
+        name:$('pname').value.trim(),
+        name_en:$('pnameen').value.trim(),
+        price:$('price').value,
+        stock:$('stock').value,
+        category:$('category').value.trim(),
+        image:$('image').value.trim()
+      })
+    });
+
+    alert('सामान और स्टॉक सफलतापूर्वक जुड़ गया');
+
+    $('pname').value = '';
+    $('pnameen').value = '';
+    $('price').value = '';
+    $('stock').value = '0';
+    $('category').value = '';
+    $('image').value = '';
+
+    loadProducts();
+
+  } catch(e) {
+    alert(e.message);
+  }
+}
 alert('Admin JavaScript चालू है');
 </script>
 </body>
