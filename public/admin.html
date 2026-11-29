@@ -173,33 +173,7 @@ async function updateOrderStatus(id,status,phone,name,total,deliveryFee){
     alert(e.message);
   }
 }
-  try {
-    await api('/api/admin/orders/'+id,{
-      method:'PATCH',
-      body:JSON.stringify({status:status})
-    });
-
-    const digits = String(phone || '').replace(/\D/g,'');
-    const number = digits.length === 10 ? '91'+digits : digits;
-
-    const message =
-      `जय इंटरप्राइजेस\n\nआपका ऑर्डर नंबर ${id}\nकी नई स्थिति: ${status}\n\nधन्यवाद!`;
-
-    loadOrders();
-
-    const wa = window.open(
-      'https://wa.me/'+number+'?text='+encodeURIComponent(message),
-      '_blank'
-    );
-
-    if(!wa){
-      alert('ऑर्डर अपडेट हो गया। WhatsApp खोलने के लिए पॉप-अप अनुमति दें।');
-    }
-  } catch(e) {
-    alert(e.message);
-  }
-}
-
+  
 async function checkLogin(){
   try {
     await api('/api/admin/me');
@@ -209,8 +183,6 @@ async function checkLogin(){
     loadOrders();
   } catch(e) {}
 }
-
-
 
 async function addProduct(){
   try {
