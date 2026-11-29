@@ -243,14 +243,37 @@ app.get('/api/admin/me', requireAdmin, (req, res) => {
   res.json({ loggedIn: true });
 });
 
+
 app.get('/api/admin/orders', requireAdmin, async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM orders ORDER BY id DESC');
+    const result = await pool.query(`
+      SELECT
+        o.*,
+        COALESCE(
+          (
+            SELECT json_agg(
+              json_build_object(
+                'product_name', oi.product_name,
+                'price', oi.price,
+                'quantity', oi.quantity
+              )
+            )
+            FROM order_items oi
+            WHERE oi.order_id = o.id
+          ),
+          '[]'::json
+        ) AS items
+      FROM orders o
+      ORDER BY o.id DESC
+    `);
+
     res.json(result.rows);
   } catch (error) {
+    console.error(error);
     res.status(500).json({ error: 'ऑर्डर लोड नहीं हुए' });
   }
 });
+
 
 app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
   const allowed = ['नया', 'स्वीकार', 'तैयार', 'रास्ते में', 'डिलीवर', 'रद्द'];
