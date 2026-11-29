@@ -98,7 +98,7 @@ button{background:#075e54;color:white;border:0;border-radius:6px}
 </div>
 </div>
 <script>
-  alert('JavaScript चालू है');
+   चालू है');
 const $ = id => document.getElementById(id);
 
 async function api(url, options={}) {
@@ -138,7 +138,27 @@ $('loginForm').addEventListener('submit', async e=>{
     $('loginBtn').disabled=false;
   }
 });
+async function updateStock(id){
+  try {
+    const stock = Number(document.getElementById('stock-' + id).value);
 
+    if (!Number.isInteger(stock) || stock < 0) {
+      alert('सही स्टॉक मात्रा भरें');
+      return;
+    }
+
+    await api('/api/admin/products/' + id + '/stock', {
+      method: 'PATCH',
+      body: JSON.stringify({stock: stock})
+    });
+
+    alert('स्टॉक अपडेट हो गया');
+    loadProducts();
+
+  } catch(e) {
+    alert(e.message);
+  }
+}
 async function loadTopProducts(){
   try {
     const products = await api('/api/admin/top-products');
@@ -180,7 +200,33 @@ async function loadStats(){
   }
 }
 
+async function loadProducts(){
+  try {
+    const data = await api('/api/products');
 
+    $('products').innerHTML = data.map(p => `
+      <div class="item">
+        <b>${escapeHtml(p.name)}</b> — ₹${p.price}<br>
+        उपलब्ध स्टॉक: ${Number(p.stock) || 0} नग<br>
+
+        <input type="number" id="stock-${p.id}"
+          min="0" value="${Number(p.stock) || 0}">
+
+        <button onclick="updateStock(${p.id})">
+          स्टॉक अपडेट करें
+        </button>
+
+        <button onclick="editProduct(${p.id})">Edit करें</button>
+        <button onclick="deleteProduct(${p.id})" style="background:#c62828;">
+          Delete करें
+        </button>
+      </div>
+    `).join('') || 'अभी कोई सामान नहीं है';
+
+  } catch(e) {
+    $('status').textContent = e.message;
+  }
+}
 async function loadOrders(){
   try {
     const orders = await api('/api/admin/orders');
