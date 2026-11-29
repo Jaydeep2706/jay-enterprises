@@ -393,7 +393,29 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
     res.status(500).json({ error: 'सामान जोड़ा नहीं जा सका' });
   }
 });
+app.patch('/api/admin/products/:id/stock', requireAdmin, async (req, res) => {
+  const stock = Number(req.body.stock);
+  const id = Number(req.params.id);
 
+  if (!Number.isInteger(stock) || stock < 0) {
+    return res.status(400).json({ error: 'सही स्टॉक मात्रा भरें' });
+  }
+
+  try {
+    const result = await pool.query(
+      'UPDATE products SET stock = $1 WHERE id = $2 RETURNING *',
+      [stock, id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'सामान नहीं मिला' });
+    }
+
+    res.json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: 'स्टॉक अपडेट नहीं हुआ' });
+  }
+});
 app.patch('/api/admin/products/:id', requireAdmin, async (req, res) => {
   const { name, name_en, price, category, image, active } = req.body;
 
