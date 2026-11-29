@@ -325,7 +325,26 @@ app.get('/api/admin/stats', requireAdmin, async (req, res) => {
     res.status(500).json({ error: 'रिपोर्ट लोड नहीं हुई' });
   }
 });
+app.get('/api/admin/top-products', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        product_name,
+        SUM(quantity) AS total_quantity,
+        SUM(price * quantity) AS total_sales
+      FROM order_items
+      GROUP BY product_name
+      ORDER BY total_quantity DESC
+      LIMIT 10
+    `);
 
+    res.json(result.rows);
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'सामान की रिपोर्ट लोड नहीं हुई' });
+  }
+});
 
 app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
   const allowed = ['नया', 'स्वीकार', 'तैयार', 'रास्ते में', 'डिलीवर', 'रद्द'];
