@@ -229,6 +229,32 @@ await client.query('COMMIT');
     client.release();
   }
 });
+app.get('/api/orders/:id/status', async (req, res) => {
+  try {
+    const orderId = Number(req.params.id);
+    const phone = String(req.query.phone || '').replace(/\D/g, '');
+
+    if (!Number.isInteger(orderId) || orderId < 1 || phone.length !== 10) {
+      return res.status(400).json({ error: 'सही ऑर्डर नंबर और मोबाइल नंबर भरें' });
+    }
+
+    const result = await pool.query(
+      `SELECT id, customer_name, status, total, delivery_fee, created_at
+       FROM orders
+       WHERE id = $1 AND phone = $2`,
+      [orderId, phone]
+    );
+
+    if (!result.rowCount) {
+      return res.status(404).json({ error: 'ऑर्डर नहीं मिला। जानकारी जाँचें।' });
+    }
+
+    res.json(result.rows[0]);
+
+  } catch (error) {
+    res.status(500).json({ error: 'ऑर्डर की स्थिति नहीं मिल सकी' });
+  }
+});
 app.post('/api/admin/login', loginLimiter, async (req, res) => {
   try {
     const { username, password } = req.body;
