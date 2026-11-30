@@ -86,7 +86,10 @@ button{background:#075e54;color:white;border:0;border-radius:6px}
 <input id="image" placeholder="सामान की फोटो का URL (लिंक)">
 <button onclick="addProduct()">सामान जोड़ें</button>
 </div>
-
+<div class="box">
+  <h3>कम स्टॉक की चेतावनी</h3>
+  <div id="lowStock"></div>
+</div>
 <div class="box">
 <h3>सामान की सूची</h3>
 <div id="products"></div>
@@ -154,7 +157,7 @@ async function updateStock(id){
 
     alert('स्टॉक अपडेट हो गया');
     loadProducts();
-
+loadLowStock();
   } catch(e) {
     alert(e.message);
   }
@@ -227,6 +230,24 @@ async function loadProducts(){
     $('status').textContent = e.message;
   }
 }
+  async function loadLowStock(){
+  try {
+    const data = await api('/api/products');
+
+    const lowItems = data.filter(p => Number(p.stock) <= 5);
+
+    $('lowStock').innerHTML = lowItems.length
+      ? lowItems.map(p => `
+          <p style="color:red;">
+            ⚠️ ${escapeHtml(p.name)} — केवल ${Number(p.stock)} नग बचे हैं
+          </p>
+        `).join('')
+      : 'सभी सामान का स्टॉक पर्याप्त है';
+
+  } catch(e) {
+    $('lowStock').textContent = e.message;
+  }
+  }
 async function loadOrders(){
   try {
     const orders = await api('/api/admin/orders');
