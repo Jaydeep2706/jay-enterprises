@@ -389,7 +389,20 @@ async function editProduct(id){
     alert(e.message);
   }
 }
+async function logout(){
+  try {
+    await api('/api/admin/logout', {
+      method: 'POST'
+    });
 
+    $('dashboard').style.display = 'none';
+    $('login').style.display = 'block';
+
+    alert('लॉगआउट सफल हुआ');
+  } catch(e) {
+    alert(e.message);
+  }
+}
 async function deleteProduct(id){
   if(!confirm('क्या आप यह सामान हटाना चाहते हैं?')) return;
 
