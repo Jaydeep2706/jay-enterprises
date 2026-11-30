@@ -267,7 +267,7 @@ ${(Array.isArray(o.items) ? o.items : []).map(item =>
         <b>डिलीवरी:</b> ₹${o.delivery_fee}<br>
         <b>दिनांक:</b> ${new Date(o.created_at).toLocaleString('hi-IN')}<br>
         <b>स्थिति:</b>
-        <select onchange="updateOrderStatus(${o.id},this.value,'${o.phone}','${encodeURIComponent(o.customer_name || '')}',${Number(o.total) || 0},${Number(o.delivery_fee) || 0})">
+        <select onchange="updateOrderStatus(${o.id},this.value,'${o.phone}','${encodeURIComponent(o.customer_name || '')}',${Number(o.total) || 0},${Number(o.delivery_fee) || 0},'${encodeURIComponent(JSON.stringify(o.items || []))}')">
           ${['नया','स्वीकार','तैयार','रास्ते में','डिलीवर','रद्द'].map(s =>
             `<option value="${s}" ${o.status===s?'selected':''}>${s}</option>`
           ).join('')}
@@ -280,7 +280,7 @@ ${(Array.isArray(o.items) ? o.items : []).map(item =>
   }
 }
 
-async function updateOrderStatus(id,status,phone,name,total,deliveryFee){
+async function updateOrderStatus(id,status,phone,name,total,deliveryFee,itemsData){
   try {
     await api('/api/admin/orders/'+id,{
       method:'PATCH',
@@ -294,7 +294,11 @@ async function updateOrderStatus(id,status,phone,name,total,deliveryFee){
     const subtotal = Number(total) || 0;
     const delivery = Number(deliveryFee) || 0;
     const grandTotal = subtotal + delivery;
+const orderItems = JSON.parse(decodeURIComponent(itemsData || '%5B%5D'));
 
+const itemsText = orderItems.map(item =>
+  `${item.product_name} × ${item.quantity} — ₹${Number(item.price).toFixed(2)}`
+).join('\n');
     const statusMessages = {
       'नया':'हमें आपका ऑर्डर मिल गया है।',
       'स्वीकार':'आपका ऑर्डर स्वीकार कर लिया गया है।',
@@ -308,7 +312,8 @@ async function updateOrderStatus(id,status,phone,name,total,deliveryFee){
       `जय इंटरप्राइजेस\n\n`+
       `नमस्कार ${customerName} जी,\n\n`+
       `आपका ऑर्डर नंबर ${id}\n`+
-      `${statusMessages[status] || 'ऑर्डर की स्थिति अपडेट हुई है।'}\n\n`+
+      `${statusMessages[status] || 'ऑर्डर की स्थिति अपडेट हुई है।'}\n\n`+ 
+      `ऑर्डर का सामान:\n${itemsText}\n\n`+
       `सामान की राशि: ₹${subtotal.toFixed(2)}\n`+
       `डिलीवरी शुल्क: ₹${delivery.toFixed(2)}\n`+
       `कुल राशि: ₹${grandTotal.toFixed(2)}\n\n`+
