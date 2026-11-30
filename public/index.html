@@ -47,7 +47,17 @@ footer{text-align:center;padding:20px;color:#666}
 <div id="cart">अभी कोई सामान नहीं जोड़ा गया है।</div>
 <div id="bill" class="total"></div>
 </section>
+<section class="panel">
+<h2>📦 अपना ऑर्डर ट्रैक करें</h2>
 
+<input id="trackOrderId" type="number" placeholder="ऑर्डर नंबर भरें">
+
+<input id="trackPhone" type="tel" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
+
+<button type="button" onclick="trackOrder()">ऑर्डर की स्थिति देखें</button>
+
+<div id="trackResult"></div>
+</section>
 <section class="panel">
 <h2>ऑर्डर की जानकारी</h2>
 <form id="orderForm">
