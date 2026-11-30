@@ -89,7 +89,6 @@ function searchProducts(value){
 searchText=value.toLowerCase().trim();
 showProducts();
 }
-
 function showProducts(){
 const area=document.getElementById('products');
 const filtered=products.filter(p=>
@@ -97,25 +96,24 @@ String(p.name||'').toLowerCase().includes(searchText)||
 String(p.name_en||'').toLowerCase().includes(searchText)||
 String(p.category||'').toLowerCase().includes(searchText)
 );
+
 if(filtered.length===0){
 area.textContent=products.length?'कोई सामान नहीं मिला।':'अभी कोई सामान उपलब्ध नहीं है।';
 return;
 }
+
 area.innerHTML=filtered.map(p=>`
 <div class="product">
 ${p.image?`<img src="${safe(p.image)}" alt="${safe(p.name)}">`:''}
 <h3>${safe(p.name)}</h3>
 <p>${safe(p.name_en||'')}</p>
 <p class="price">₹${Number(p.price).toFixed(2)}</p>
-<button onclick="addCart(${Number(p.id)})">कार्ट में जोड़ें</button>
+<p>उपलब्ध स्टॉक: ${Number(p.stock)||0} नग</p>
+${Number(p.stock)>0
+? `<button onclick="addCart(${Number(p.id)})">कार्ट में जोड़ें</button>`
+: `<button disabled>स्टॉक समाप्त</button>`}
 </div>`).join('');
 }
-
-function addCart(id){
-cart[id]=(cart[id]||0)+1;
-showCart();
-}
-
 function changeQty(id,change){
 cart[id]=(cart[id]||0)+change;
 if(cart[id]<=0)delete cart[id];
