@@ -257,14 +257,30 @@ loadProducts();
 
     if(!response.ok) throw new Error(data.error || 'ऑर्डर नहीं मिला');
 
-    result.innerHTML = `
-      <h3>ऑर्डर नंबर: ${data.id}</h3>
-      <p>ग्राहक: ${safe(data.customer_name)}</p>
-      <p>ऑर्डर की स्थिति: <b>${safe(data.status || 'नया')}</b></p>
-      <p>सामान की राशि: ₹${Number(data.total).toFixed(2)}</p>
-      <p>डिलीवरी शुल्क: ₹${Number(data.delivery_fee).toFixed(2)}</p>
-      <p>कुल राशि: ₹${(Number(data.total)+Number(data.delivery_fee)).toFixed(2)}</p>
-    `;
+    const stages = ['नया','स्वीकार','तैयार','रास्ते में','डिलीवर'];
+const current = stages.indexOf(data.status);
+
+result.innerHTML = `
+  <h3>ऑर्डर नंबर: ${data.id}</h3>
+  <p>ग्राहक: ${safe(data.customer_name)}</p>
+
+  <h3 style="color:${data.status === 'रद्द' ? 'red' : 'green'}">
+    स्थिति: ${safe(data.status || 'नया')}
+  </h3>
+
+  ${data.status === 'रद्द'
+    ? '<p style="color:red">यह ऑर्डर रद्द कर दिया गया है।</p>'
+    : stages.map((s,i) => `
+      <p style="color:${i <= current ? 'green' : '#999'}">
+        ${i <= current ? '✔' : '○'} ${s}
+      </p>
+    `).join('')
+  }
+
+  <p>सामान की राशि: ₹${Number(data.total).toFixed(2)}</p>
+  <p>डिलीवरी शुल्क: ₹${Number(data.delivery_fee).toFixed(2)}</p>
+  <p>कुल राशि: ₹${(Number(data.total)+Number(data.delivery_fee)).toFixed(2)}</p>
+`;
   }catch(e){
     result.textContent = e.message;
   }
