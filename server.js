@@ -211,8 +211,24 @@ for (const item of verifiedItems) {
     [item.quantity, item.id]
   );
 }
+await client.query('COMMIT');
 
+    res.json({
+      message: 'ऑर्डर सफलतापूर्वक दर्ज हुआ',
+      order_id: order.rows[0].id,
+      total,
+      delivery_fee: deliveryFee,
+      grand_total: total + deliveryFee
+    });
 
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(400).json({ error: error.message || 'ऑर्डर दर्ज नहीं हुआ' });
+
+  } finally {
+    client.release();
+  }
+});
 app.post('/api/admin/login', loginLimiter, async (req, res) => {
   try {
     const { username, password } = req.body;
