@@ -31,8 +31,9 @@ button{background:#075e54;color:white;border:0;border-radius:6px}
 <div id="dashboard">
 <div class="box">
 <h2>एडमिन डैशबोर्ड</h2>
-<button onclick="loadProducts()">सामान की सूची देखें</button>
-<button onclick="loadOrders()">ऑर्डर देखें</button>
+<button type="button" onclick="alert('सामान बटन क्लिक हुआ'); loadProducts()">सामान की सूची देखें</button>
+
+<button type="button" onclick="alert('ऑर्डर बटन क्लिक हुआ'); loadOrders()">ऑर्डर देखें</button>
 <button onclick="logout()">लॉगआउट</button>
 <p id="status"></p>
 </div>
