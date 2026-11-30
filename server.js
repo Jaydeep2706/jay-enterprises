@@ -372,14 +372,63 @@ app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
     return res.status(400).json({ error: 'गलत स्थिति' });
   }
 
+  const client = await pool.connect();
+
   try {
-    await pool.query('UPDATE orders SET status = $1 WHERE id = $2', [status, req.params.id]);
+    await client.query('BEGIN');
+
+    const order = await client.query(
+      'SELECT id, status FROM orders WHERE id = $1 FOR UPDATE',
+      [req.params.id]
+    );
+
+    if (!order.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'ऑर्डर नहीं मिला' });
+    }
+
+    const oldStatus = order.rows[0].status;
+
+    if (oldStatus === 'रद्द' && status !== 'रद्द') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'रद्द ऑर्डर दोबारा शुरू नहीं किया जा सकता' });
+    }
+
+    if (oldStatus !== 'रद्द' && status === 'रद्द') {
+      const items = await client.query(
+        `SELECT product_id, SUM(quantity) AS quantity
+         FROM order_items
+         WHERE order_id = $1 AND product_id IS NOT NULL
+         GROUP BY product_id`,
+        [req.params.id]
+      );
+
+      for (const item of items.rows) {
+        await client.query(
+          'UPDATE products SET stock = stock + $1 WHERE id = $2',
+          [Number(item.quantity), item.product_id]
+        );
+      }
+    }
+
+    await client.query(
+      'UPDATE orders SET status = $1 WHERE id = $2',
+      [status, req.params.id]
+    );
+
+    await client.query('COMMIT');
+
     res.json({ message: 'स्थिति अपडेट हो गई' });
+
   } catch (error) {
+    await client.query('ROLLBACK');
+    console.error(error);
     res.status(500).json({ error: 'अपडेट नहीं हुआ' });
+
+  } finally {
+    client.release();
   }
 });
-
 app.post('/api/admin/products', requireAdmin, async (req, res) => {
   const { name, name_en, price, category, image, stock } = req.body;
 
