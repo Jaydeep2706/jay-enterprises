@@ -237,6 +237,38 @@ messageBox.textContent='ऑर्डर सेव नहीं हुआ: '+erro
 }
 });
 loadProducts();
+  async function trackOrder(){
+  const id = document.getElementById('trackOrderId').value.trim();
+  const phone = document.getElementById('trackPhone').value.trim();
+  const result = document.getElementById('trackResult');
+
+  if(!id || !/^\d{10}$/.test(phone)){
+    result.textContent = 'सही ऑर्डर नंबर और 10 अंकों का मोबाइल नंबर भरें।';
+    return;
+  }
+
+  result.textContent = 'ऑर्डर खोजा जा रहा है...';
+
+  try{
+    const response = await fetch(
+      `/api/orders/${encodeURIComponent(id)}/status?phone=${encodeURIComponent(phone)}`
+    );
+    const data = await response.json();
+
+    if(!response.ok) throw new Error(data.error || 'ऑर्डर नहीं मिला');
+
+    result.innerHTML = `
+      <h3>ऑर्डर नंबर: ${data.id}</h3>
+      <p>ग्राहक: ${safe(data.customer_name)}</p>
+      <p>ऑर्डर की स्थिति: <b>${safe(data.status || 'नया')}</b></p>
+      <p>सामान की राशि: ₹${Number(data.total).toFixed(2)}</p>
+      <p>डिलीवरी शुल्क: ₹${Number(data.delivery_fee).toFixed(2)}</p>
+      <p>कुल राशि: ₹${(Number(data.total)+Number(data.delivery_fee)).toFixed(2)}</p>
+    `;
+  }catch(e){
+    result.textContent = e.message;
+  }
+  }
 </script>
 </body>
 </html>
