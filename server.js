@@ -101,6 +101,10 @@ async function initDatabase() {
     await pool.query(`
     ALTER TABLE products
     ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0
+    await pool.query(`
+  ALTER TABLE orders
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()
+`);
   `);
 
   const admin = await pool.query(
