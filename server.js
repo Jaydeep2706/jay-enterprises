@@ -99,7 +99,6 @@ async function initDatabase() {
     );
   `);
     await pool.query(`
-    await pool.query(`
   ALTER TABLE products
   ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0
 `);
