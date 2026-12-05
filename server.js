@@ -243,12 +243,11 @@ app.get('/api/orders/:id/status', async (req, res) => {
     }
 
     const result = await pool.query(
-      SELECT id, customer_name, status, total, delivery_fee, created_at, updated_at
-       FROM orders
-       WHERE id = $1 AND phone = $2`,
-      [orderId, phone]
-    );
-
+  `SELECT id, customer_name, status, total, delivery_fee, created_at, updated_at
+   FROM orders
+   WHERE id = $1 AND phone = $2`,
+  [orderId, phone]
+);
     if (!result.rowCount) {
       return res.status(404).json({ error: 'ऑर्डर नहीं मिला। जानकारी जाँचें।' });
     }
