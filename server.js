@@ -99,20 +99,22 @@ async function initDatabase() {
     );
   `);
     await pool.query(`
-    ALTER TABLE products
-    ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0
     await pool.query(`
+  ALTER TABLE products
+  ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0
+`);
+
+await pool.query(`
   ALTER TABLE orders
   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()
 `);
-  `);
 
-  const admin = await pool.query(
-    'SELECT id FROM admins WHERE username = $1',
-    [process.env.ADMIN_USERNAME]
-  );
+const admin = await pool.query(
+  'SELECT id FROM admins WHERE username = $1',
+  [process.env.ADMIN_USERNAME]
+);
 
-  const hash = await bcrypt.hash(process.env.ADMIN_PASSWORD, 12);
+const hash = await bcrypt.hash(process.env.ADMIN_PASSWORD, 12);
 
 await pool.query(
   `INSERT INTO admins (username, password_hash)
@@ -122,7 +124,6 @@ await pool.query(
   [process.env.ADMIN_USERNAME, hash]
 );
 }
-
 function requireAdmin(req, res, next) {
   if (!req.session.adminId) {
     return res.status(401).json({ error: 'कृपया पहले लॉगिन करें' });
