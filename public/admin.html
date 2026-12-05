@@ -202,7 +202,12 @@ async function loadStats(){
     $('monthlyOrders').textContent = stats.monthly_orders;
     $('monthlySales').textContent =
       '₹' + Number(stats.monthly_sales).toFixed(2);
-
+$('newStatusOrders').textContent = stats.new_status_orders;
+$('acceptedOrders').textContent = stats.accepted_orders;
+$('readyOrders').textContent = stats.ready_orders;
+$('onTheWayOrders').textContent = stats.on_the_way_orders;
+$('deliveredOrders').textContent = stats.delivered_orders;
+$('cancelledOrders').textContent = stats.cancelled_orders;
     $('totalOrders').textContent = stats.total_orders;
     $('totalSales').textContent =
       '₹' + Number(stats.total_sales).toFixed(2);
