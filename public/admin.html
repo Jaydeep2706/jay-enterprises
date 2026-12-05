@@ -273,6 +273,7 @@ async function loadStats(){
   try {
     const stats = await api('/api/admin/stats');
 drawSalesChart(stats);
+    drawDailySalesChart(stats);
     $('todayOrders').textContent = stats.today_orders;
     $('todaySales').textContent =
       '₹' + Number(stats.today_sales).toFixed(2);
