@@ -323,11 +323,9 @@ const itemsText = orderItems.map(item =>
 
     loadOrders();
 
-    const wa = window.open(
-      'https://wa.me/'+number+'?text='+encodeURIComponent(message),
-      '_blank'
-    );
+const waUrl = 'https://wa.me/' + number + '?text=' + encodeURIComponent(message);
 
+window.location.href = waUrl;
     if(!wa){
       alert('ऑर्डर अपडेट हो गया। WhatsApp खोलने के लिए पॉप-अप अनुमति दें।');
     }
