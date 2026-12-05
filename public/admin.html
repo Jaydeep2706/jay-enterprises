@@ -480,9 +480,10 @@ if(cost_price === null) return;
     await api('/api/admin/products/'+id,{
       method:'PATCH',
       body:JSON.stringify({
-        name:name,
-        price:price
-      })
+  name:name,
+  price:price,
+  cost_price:cost_price
+})
     });
     alert('सामान अपडेट हो गया');
     loadProducts();
