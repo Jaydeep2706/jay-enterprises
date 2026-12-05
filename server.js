@@ -98,33 +98,26 @@ CREATE TABLE IF NOT EXISTS order_items (
   cost_price NUMERIC(10,2) DEFAULT 0
 );
 `);
-
 await pool.query(`
-  ALTER TABLE products
-  ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0
+ALTER TABLE products
+ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0
 `);
-
 await pool.query(`
-  ALTER TABLE products
-  ADD COLUMN IF NOT EXISTS cost_price NUMERIC(10,2) DEFAULT 0
+ALTER TABLE products
+ADD COLUMN IF NOT EXISTS cost_price NUMERIC(10,2) DEFAULT 0
 `);
-
 await pool.query(`
-  ALTER TABLE order_items
- await pool.query(`
-  ALTER TABLE order_items
-  ADD COLUMN IF NOT EXISTS cost_price NUMERIC(10,2) DEFAULT 0
+ALTER TABLE order_items
+ADD COLUMN IF NOT EXISTS cost_price NUMERIC(10,2) DEFAULT 0
 `);
-
 await pool.query(`
-  ALTER TABLE orders
-  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()
+ALTER TABLE orders
+ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()
 `);
 const admin = await pool.query(
-  'SELECT id FROM admins WHERE username = $1',
-  [process.env.ADMIN_USERNAME]
+'SELECT id FROM admins WHERE username = $1',
+[process.env.ADMIN_USERNAME]
 );
-
 const hash = await bcrypt.hash(process.env.ADMIN_PASSWORD, 12);
 
 await pool.query(
