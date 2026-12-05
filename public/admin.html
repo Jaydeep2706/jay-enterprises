@@ -309,11 +309,12 @@ const itemsText = orderItems.map(item =>
       'डिलीवर':'आपका सामान पहुँचा दिया गया है।',
       'रद्द':'आपका ऑर्डर रद्द कर दिया गया है।'
     };
-
+const updateTime = new Date().toLocaleString('hi-IN');
     const message =
       `जय इंटरप्राइजेस\n\n`+
       `नमस्कार ${customerName} जी,\n\n`+
       `आपका ऑर्डर नंबर ${id}\n`+
+      `अपडेट की तारीख और समय: ${updateTime}\n\n`+
       `${statusMessages[status] || 'ऑर्डर की स्थिति अपडेट हुई है।'}\n\n`+ 
       `ऑर्डर का सामान:\n${itemsText}\n\n`+
       `सामान की राशि: ₹${subtotal.toFixed(2)}\n`+
