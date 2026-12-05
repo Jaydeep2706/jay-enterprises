@@ -355,7 +355,12 @@ app.get('/api/admin/stats', requireAdmin, async (req, res) => {
             WHERE created_at >= date_trunc('month', CURRENT_DATE)
           ), 0
         ) AS monthly_sales,
-
+COUNT(*) FILTER (WHERE status = 'नया') AS new_status_orders,
+COUNT(*) FILTER (WHERE status = 'स्वीकार') AS accepted_orders,
+COUNT(*) FILTER (WHERE status = 'तैयार') AS ready_orders,
+COUNT(*) FILTER (WHERE status = 'रास्ते में') AS on_the_way_orders,
+COUNT(*) FILTER (WHERE status = 'डिलीवर') AS delivered_orders,
+COUNT(*) FILTER (WHERE status = 'रद्द') AS cancelled_orders,
         COUNT(*) AS total_orders,
 
         COALESCE(
