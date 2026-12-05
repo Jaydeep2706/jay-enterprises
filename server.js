@@ -499,6 +499,11 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
 );
 
 res.status(201).json(result.rows[0]);
+      } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'सामान सेव नहीं हुआ' });
+  }
+});
 app.patch('/api/admin/products/:id/stock', requireAdmin, async (req, res) => {
   const stock = Number(req.body.stock);
   const id = Number(req.params.id);
