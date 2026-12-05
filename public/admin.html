@@ -189,17 +189,19 @@ async function loadTopProducts(){
     $('topProducts').textContent = e.message;
   }
 }
-  function drawSalesChart(stats){
+function drawSalesChart(stats){
   const canvas = $('salesChart');
   if(!canvas) return;
 
-  const ctx = canvas.getContext('2d');
-  const width = canvas.clientWidth;
-  const height = 120;
+  const width = canvas.parentElement.clientWidth || 300;
+  const height = 160;
 
+  canvas.style.width = '100%';
+  canvas.style.height = height + 'px';
   canvas.width = width;
   canvas.height = height;
 
+  const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, width, height);
 
   const values = [
@@ -210,24 +212,25 @@ async function loadTopProducts(){
 
   const labels = ['आज', 'इस सप्ताह', 'इस महीने'];
   const max = Math.max(...values, 1);
-  const barWidth = Math.min(55, width / 6);
   const gap = width / 3;
+  const barWidth = Math.min(55, gap / 2);
 
   values.forEach((value, i) => {
-    const barHeight = (value / max) * 65;
+    const barHeight = (value / max) * 85;
     const x = gap * i + (gap - barWidth) / 2;
-    const y = 78 - barHeight;
+    const y = 110 - barHeight;
 
     ctx.fillStyle = '#2196f3';
     ctx.fillRect(x, y, barWidth, barHeight);
 
     ctx.fillStyle = '#222';
-    ctx.font = '11px sans-serif';
+    ctx.font = '12px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('₹' + value.toFixed(0), x + barWidth/2, y - 5);
-    ctx.fillText(labels[i], x + barWidth/2, 105);
+
+    ctx.fillText('₹' + value.toFixed(0), x + barWidth/2, y - 6);
+    ctx.fillText(labels[i], x + barWidth/2, 140);
   });
-  }
+}
 async function loadStats(){
   try {
     const stats = await api('/api/admin/stats');
