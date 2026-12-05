@@ -88,27 +88,31 @@ async function initDatabase() {
       payment_method TEXT DEFAULT 'Cash on Delivery',
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
-
-    CREATE TABLE IF NOT EXISTS order_items (
-      id SERIAL PRIMARY KEY,
-      order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE,
-      product_id INTEGER REFERENCES products(id),
-      product_name TEXT NOT NULL,
-      price NUMERIC(10,2) NOT NULL,
-      quantity INTEGER NOT NULL
-    );
-  `);
-    await pool.query(`
-  ALTER TABLE products
-  ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0
-  await pool.query(`
-  ALTER TABLE products
-  ADD COLUMN IF NOT EXISTS cost_price NUMERIC(10,2) DEFAULT 0
-`);
+CREATE TABLE IF NOT EXISTS order_items (
+  id SERIAL PRIMARY KEY,
+  order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE,
+  product_id INTEGER REFERENCES products(id),
+  product_name TEXT NOT NULL,
+  price NUMERIC(10,2) NOT NULL,
+  quantity INTEGER NOT NULL,
+  cost_price NUMERIC(10,2) DEFAULT 0
+);
 `);
 
 await pool.query(`
-  ALTER TABLE orders
+  ALTER TABLE products
+  ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0
+`);
+
+await pool.query(`
+  ALTER TABLE products
+  ADD COLUMN IF NOT EXISTS cost_price NUMERIC(10,2) DEFAULT 0
+`);
+
+await pool.query(`
+  ALTER TABLE order_items
+  ADD COLUMN IF NOT EXISTS cost_price NUMERIC(10,2) DEFAULT 0
+`);
   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()
 `);
 
