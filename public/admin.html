@@ -474,7 +474,8 @@ async function editProduct(id){
 
   const price = prompt('सामान की नई कीमत लिखें');
   if(price === null) return;
-
+const cost_price = prompt('सामान की नई खरीद कीमत लिखें');
+if(cost_price === null) return;
   try {
     await api('/api/admin/products/'+id,{
       method:'PATCH',
