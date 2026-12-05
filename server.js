@@ -210,37 +210,19 @@ app.post('/api/orders', async (req, res) => {
     
 for (const item of verifiedItems) {
   await client.query(
-    `INSERT INTO order_items
-     (order_id, product_id, product_name, price, quantity)
-     VALUES ($1, $2, $3, $4, $5)`,
-    [order.rows[0].id, item.id, item.name, item.price, item.quantity]
-  );
-
-  await client.query(
-    `UPDATE products
-     SET stock = stock - $1
-     WHERE id = $2`,
-    [item.quantity, item.id]
-  );
-}
-await client.query('COMMIT');
-
-    res.json({
-      message: 'ऑर्डर सफलतापूर्वक दर्ज हुआ',
-      order_id: order.rows[0].id,
-      total,
-      delivery_fee: deliveryFee,
-      grand_total: total + deliveryFee
-    });
-
-  } catch (error) {
-    await client.query('ROLLBACK');
-    res.status(400).json({ error: error.message || 'ऑर्डर दर्ज नहीं हुआ' });
-
-  } finally {
-    client.release();
-  }
-});
+    `await client.query(
+  `INSERT INTO order_items
+   (order_id, product_id, product_name, price, quantity, cost_price)
+   VALUES ($1, $2, $3, $4, $5, $6)`,
+  [
+    order.rows[0].id,
+    item.id,
+    item.name,
+    item.price,
+    item.quantity,
+    item.cost_price || 0
+  ]
+);
 app.get('/api/orders/:id/status', async (req, res) => {
   try {
     const orderId = Number(req.params.id);
