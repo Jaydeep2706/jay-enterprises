@@ -182,7 +182,7 @@ app.post('/api/orders', async (req, res) => {
       }
 
       const product = await client.query(
-  'SELECT id, name, price, stock FROM products WHERE id = $1 AND active = 1 FOR UPDATE',
+  'SELECT id, name, price, stock, cost_price FROM products WHERE id = $1 AND active = 1 FOR UPDATE',
   [productId]
 );
 
@@ -206,23 +206,29 @@ app.post('/api/orders', async (req, res) => {
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [customer_name, phone, address, village || '', total, deliveryFee]
     );
-      
-    
-for (const item of verifiedItems) {
+      for (const item of verifiedItems) {
   await client.query(
-    `await client.query(
-  `INSERT INTO order_items
-   (order_id, product_id, product_name, price, quantity, cost_price)
-   VALUES ($1, $2, $3, $4, $5, $6)`,
-  [
-    order.rows[0].id,
-    item.id,
-    item.name,
-    item.price,
-    item.quantity,
-    item.cost_price || 0
-  ]
-);
+    `INSERT INTO order_items
+     (order_id, product_id, product_name, price, quantity, cost_price)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [
+      order.rows[0].id,
+      item.id,
+      item.name,
+      item.price,
+      item.quantity,
+      item.cost_price || 0
+    ]
+  );
+
+  await client.query(
+    `UPDATE products
+     SET stock = stock - $1
+     WHERE id = $2`,
+    [item.quantity, item.id]
+  );
+}
+await client.query('COMMIT');
 app.get('/api/orders/:id/status', async (req, res) => {
   try {
     const orderId = Number(req.params.id);
