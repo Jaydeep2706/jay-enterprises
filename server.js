@@ -494,15 +494,22 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
 
   try {
     const result = await pool.query(
-      `INSERT INTO products (name, name_en, price, category, image, stock)
- VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-[name, name_en || '', price, category || '', image || '', Math.max(0, parseInt(stock, 10) || 0)]
-    );
-    res.status(201).json(result.rows[0]);
-  } catch (error) {
-    res.status(500).json({ error: 'सामान जोड़ा नहीं जा सका' });
-  }
-});
+  `INSERT INTO products
+   (name, name_en, price, cost_price, category, image, stock)
+   VALUES ($1, $2, $3, $4, $5, $6, $7)
+   RETURNING *`,
+  [
+    name,
+    name_en || '',
+    price,
+    Math.max(0, Number(req.body.cost_price) || 0),
+    category || '',
+    image || '',
+    Math.max(0, parseInt(stock, 10) || 0)
+  ]
+);
+
+res.status(201).json(result.rows[0]);
 app.patch('/api/admin/products/:id/stock', requireAdmin, async (req, res) => {
   const stock = Number(req.body.stock);
   const id = Number(req.params.id);
