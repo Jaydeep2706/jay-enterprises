@@ -370,7 +370,25 @@ COUNT(*) FILTER (WHERE status = 'रद्द') AS cancelled_orders,
       FROM orders
     `);
 
-    res.json(result.rows[0]);
+   const dailyResult = await pool.query(`
+  SELECT
+    TO_CHAR(d.day, 'DD Mon') AS label,
+    COALESCE(SUM(o.total + o.delivery_fee), 0) AS sales
+  FROM generate_series(
+    CURRENT_DATE - INTERVAL '6 days',
+    CURRENT_DATE,
+    INTERVAL '1 day'
+  ) AS d(day)
+  LEFT JOIN orders o
+    ON o.created_at::date = d.day::date
+  GROUP BY d.day
+  ORDER BY d.day
+`);
+
+res.json({
+  ...result.rows[0],
+  daily_sales: dailyResult.rows
+});
 
   } catch (error) {
     console.error(error);
