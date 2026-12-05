@@ -258,6 +258,7 @@ async function loadOrders(){
         <h3>ऑर्डर नंबर: ${o.id}</h3>
         <b>ग्राहक:</b> ${escapeHtml(o.customer_name)}<br>
         <b>मोबाइल:</b> ${escapeHtml(o.phone)}<br>
+        <br>जाँच नंबर: ${JSON.stringify(o.phone)}
         <b>पता:</b> ${escapeHtml(o.address)}<br>
         <b>गाँव:</b> ${escapeHtml(o.village || '')}<br>
         <b>मँगाया गया सामान:</b><br>
