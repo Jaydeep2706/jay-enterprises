@@ -243,7 +243,7 @@ app.get('/api/orders/:id/status', async (req, res) => {
     }
 
     const result = await pool.query(
-      `SELECT id, customer_name, status, total, delivery_fee, created_at
+      SELECT id, customer_name, status, total, delivery_fee, created_at, updated_at
        FROM orders
        WHERE id = $1 AND phone = $2`,
       [orderId, phone]
