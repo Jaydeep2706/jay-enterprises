@@ -263,7 +263,7 @@ const current = stages.indexOf(data.status);
 result.innerHTML = `
   <h3>ऑर्डर नंबर: ${data.id}</h3>
   <p>ग्राहक: ${safe(data.customer_name)}</p>
-
+<p>अंतिम अपडेट: ${data.updated_at ? new Date(data.updated_at).toLocaleString('hi-IN') : 'उपलब्ध नहीं'}</p>
   <h3 style="color:${data.status === 'रद्द' ? 'red' : 'green'}">
     स्थिति: ${safe(data.status || 'नया')}
   </h3>
