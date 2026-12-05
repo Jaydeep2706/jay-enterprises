@@ -442,7 +442,7 @@ app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
     }
 
     await client.query(
-      'UPDATE orders SET status = $1 WHERE id = $2',
+   'UPDATE orders SET status = $1, updated_at = NOW() WHERE id = $2',
       [status, req.params.id]
     );
 
