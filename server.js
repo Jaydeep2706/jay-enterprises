@@ -534,7 +534,7 @@ app.patch('/api/admin/products/:id/stock', requireAdmin, async (req, res) => {
   }
 });
 app.patch('/api/admin/products/:id', requireAdmin, async (req, res) => {
-  const { name, name_en, price, category, image, active } = req.body;
+  const { name, name_en, price, cost_price, category, image, active } = req.body;
 
   try {
     const result = await pool.query(
@@ -542,16 +542,27 @@ app.patch('/api/admin/products/:id', requireAdmin, async (req, res) => {
        SET name = COALESCE($1, name),
            name_en = COALESCE($2, name_en),
            price = COALESCE($3, price),
-           category = COALESCE($4, category),
-           image = COALESCE($5, image),
-           active = COALESCE($6, active)
-       WHERE id = $7 RETURNING *`,
-      [name ?? null, name_en ?? null, price ?? null, category ?? null, image ?? null, active ?? null, req.params.id]
+           cost_price = COALESCE($4, cost_price),
+           category = COALESCE($5, category),
+           image = COALESCE($6, image),
+           active = COALESCE($7, active)
+       WHERE id = $8 RETURNING *`,
+      [
+        name ?? null,
+        name_en ?? null,
+        price ?? null,
+        cost_price ?? null,
+        category ?? null,
+        image ?? null,
+        active ?? null,
+        req.params.id
+      ]
     );
 
     if (!result.rowCount) return res.status(404).json({ error: 'सामान नहीं मिला' });
     res.json(result.rows[0]);
   } catch (error) {
+    console.error(error);
     res.status(500).json({ error: 'सामान अपडेट नहीं हुआ' });
   }
 });
