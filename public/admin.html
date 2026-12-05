@@ -145,11 +145,6 @@ async function api(url, options={}) {
 
   return data;
 }
-
-  const data = await response.json();
-  if(!response.ok) throw new Error(data.error || 'कुछ समस्या हुई');
-  return data;
-}
 alert('Login Form मिला');
 $('loginForm').addEventListener('submit', async e=>{
   e.preventDefault();
