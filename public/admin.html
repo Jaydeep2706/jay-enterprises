@@ -274,7 +274,7 @@ function drawSalesChart(stats){
   async function loadProfit(){
   try {
     const data = await api('/api/admin/profit');
-
+console.log('Profit Report:', data);
     $('profitSales').textContent =
       Number(data.total_sales).toFixed(2);
 
