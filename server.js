@@ -532,7 +532,7 @@ app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
   }
 });
 app.post('/api/admin/products', requireAdmin, async (req, res) => {
-  const { name, name_en, price, category, image, stock } = req.body;
+  const { name, name_en, price, cost_price, category, image, stock } = req.body;
 
   if (!name || !Number.isFinite(Number(price)) || Number(price) < 0) {
     return res.status(400).json({ error: 'सामान का नाम और सही कीमत भरें' });
