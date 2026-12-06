@@ -37,7 +37,25 @@ button{background:#075e54;color:white;border:0;border-radius:6px}
 <button onclick="logout()">लॉगआउट</button>
 <p id="status"></p>
 </div>
+<div class="box">
+  <h3>💰 मुनाफा रिपोर्ट</h3>
 
+  <h4>कुल बिक्री</h4>
+  <p>₹<b id="profitSales">0.00</b></p>
+
+  <h4>कुल खरीद लागत</h4>
+  <p>₹<b id="profitCost">0.00</b></p>
+
+  <h4>कुल सकल मुनाफा</h4>
+  <p>₹<b id="grossProfit">0.00</b></p>
+
+  <hr>
+
+  <h4>सामान के अनुसार मुनाफा</h4>
+  <div id="profitProducts">रिपोर्ट लोड हो रही है...</div>
+
+  <button onclick="loadProfit()">मुनाफा रिपोर्ट अपडेट करें</button>
+</div>
 <div class="box">
   <div class="box">
   <h3>बिक्री रिपोर्ट</h3>
