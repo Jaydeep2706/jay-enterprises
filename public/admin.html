@@ -270,6 +270,33 @@ function drawSalesChart(stats){
     ctx.fillText(labels[i], x + barWidth/2, 140);
   });
 }
+  async function loadProfit(){
+  try {
+    const data = await api('/api/admin/profit');
+
+    $('profitSales').textContent =
+      Number(data.total_sales).toFixed(2);
+
+    $('profitCost').textContent =
+      Number(data.total_cost).toFixed(2);
+
+    $('grossProfit').textContent =
+      Number(data.gross_profit).toFixed(2);
+
+    $('profitProducts').innerHTML = data.products.map(p => `
+      <div class="item">
+        <b>${escapeHtml(p.product_name)}</b><br>
+        कुल बिकी मात्रा: ${p.total_quantity}<br>
+        कुल बिक्री: ₹${Number(p.total_sales).toFixed(2)}<br>
+        खरीद लागत: ₹${Number(p.total_cost).toFixed(2)}<br>
+        मुनाफा: ₹${Number(p.gross_profit).toFixed(2)}
+      </div>
+    `).join('') || 'अभी कोई बिक्री नहीं हुई है।';
+
+  } catch(e) {
+    $('profitProducts').textContent = e.message;
+  }
+  }
   function drawDailySalesChart(stats){
   const canvas = $('dailySalesChart');
   if(!canvas) return;
