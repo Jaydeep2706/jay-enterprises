@@ -381,7 +381,7 @@ async function loadProducts(){
           स्टॉक अपडेट करें
         </button>
 
-        <button onclick="editProduct(${p.id})">Edit करें</button>
+        <button onclick="editProduct(${p.id}, ${Number(p.cost_price) || 0})">Edit करें</button>
         <button onclick="deleteProduct(${p.id})" style="background:#c62828;">
           Delete करें
         </button>
