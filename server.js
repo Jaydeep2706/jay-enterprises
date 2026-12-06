@@ -578,7 +578,9 @@ app.delete('/api/admin/products/:id', requireAdmin, async (req, res) => {
     res.status(500).json({ error: 'सामान हटाया नहीं जा सका' });
   }
 });
-
+app.get('/api/test', (req, res) => {
+  res.json({ message: 'API सही चल रही है' });
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/admin', (req, res) => {
