@@ -415,10 +415,13 @@ app.get('/api/admin/profit', requireAdmin, async (req, res) => {
     const summary = await pool.query(`
       SELECT
         COALESCE(SUM(oi.price * oi.quantity), 0) AS total_sales,
-        COALESCE(SUM(oi.cost_price * oi.quantity), 0) AS total_cost,
+        COALESCE(SUM(
+  (CASE WHEN oi.cost_price > 0 THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END) * oi.quantity
+), 0) AS total_cost,
         COALESCE(SUM((oi.price - oi.cost_price) * oi.quantity), 0) AS gross_profit
       FROM order_items oi
-      JOIN orders o ON o.id = oi.order_id
+JOIN orders o ON o.id = oi.order_id
+LEFT JOIN products p ON p.id = oi.product_id
       WHERE o.status != 'रद्द'
     `);
 
@@ -427,10 +430,11 @@ app.get('/api/admin/profit', requireAdmin, async (req, res) => {
         oi.product_name,
         SUM(oi.quantity) AS total_quantity,
         SUM(oi.price * oi.quantity) AS total_sales,
-        SUM(oi.cost_price * oi.quantity) AS total_cost,
-        SUM((oi.price - oi.cost_price) * oi.quantity) AS gross_profit
+        SUM((CASE WHEN oi.cost_price > 0 THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END) * oi.quantity) AS total_cost,
+        SUM((oi.price - CASE WHEN oi.cost_price > 0 THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END) * oi.quantity) AS gross_profit
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
+      LEFT JOIN products p ON p.id = oi.product_id
       WHERE o.status != 'रद्द'
       GROUP BY oi.product_name
       ORDER BY gross_profit DESC
