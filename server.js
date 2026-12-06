@@ -519,13 +519,6 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
         Math.max(0, parseInt(stock, 10) || 0)
       ]
     );
-
-    res.status(201).json(result.rows[0]);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'सामान सेव नहीं हुआ' });
-  }
-});
 res.status(201).json(result.rows[0]);
       } catch (error) {
     console.error(error);
