@@ -253,6 +253,7 @@ app.get('/api/orders/:id/status', async (req, res) => {
     res.status(500).json({ error: 'ऑर्डर की स्थिति नहीं मिल सकी' });
   }
 });
+    console.log('LOGIN ROUTE SETUP');
 app.post('/api/admin/login', loginLimiter, async (req, res) => {
   console.log('ADMIN LOGIN ROUTE REGISTERED');
   try {
