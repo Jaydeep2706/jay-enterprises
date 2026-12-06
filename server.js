@@ -418,7 +418,9 @@ app.get('/api/admin/profit', requireAdmin, async (req, res) => {
         COALESCE(SUM(
   (CASE WHEN oi.cost_price > 0 THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END) * oi.quantity
 ), 0) AS total_cost,
-        COALESCE(SUM((oi.price - oi.cost_price) * oi.quantity), 0) AS gross_profit
+        COALESCE(SUM(
+  (oi.price - CASE WHEN oi.cost_price > 0 THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END) * oi.quantity
+), 0) AS gross_profit
       FROM order_items oi
 JOIN orders o ON o.id = oi.order_id
 LEFT JOIN products p ON p.id = oi.product_id
