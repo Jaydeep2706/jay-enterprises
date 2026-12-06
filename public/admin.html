@@ -292,6 +292,17 @@ function drawSalesChart(stats){
   async function loadProfit(){
   try {
     const data = await api('/api/admin/profit');
+    $('todayProfitSales').textContent = Number(data.today.sales).toFixed(2);
+$('todayProfitCost').textContent = Number(data.today.cost).toFixed(2);
+$('todayProfit').textContent = Number(data.today.profit).toFixed(2);
+
+$('weekProfitSales').textContent = Number(data.week.sales).toFixed(2);
+$('weekProfitCost').textContent = Number(data.week.cost).toFixed(2);
+$('weekProfit').textContent = Number(data.week.profit).toFixed(2);
+
+$('monthProfitSales').textContent = Number(data.month.sales).toFixed(2);
+$('monthProfitCost').textContent = Number(data.month.cost).toFixed(2);
+$('monthProfit').textContent = Number(data.month.profit).toFixed(2);
 console.log('Profit Report:', data);
     $('profitSales').textContent =
       Number(data.total_sales).toFixed(2);
