@@ -510,11 +510,13 @@ const monthlyProfit = await pool.query(`
       GROUP BY oi.product_name
       ORDER BY gross_profit DESC
     `);
-
-    res.json({
-      ...summary.rows[0],
-      products: products.rows
-    });
+res.json({
+  ...summary.rows[0],
+  today: dailyProfit.rows[0],
+  week: weeklyProfit.rows[0],
+  month: monthlyProfit.rows[0],
+  products: products.rows
+});
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'मुनाफा रिपोर्ट लोड नहीं हुई' });
