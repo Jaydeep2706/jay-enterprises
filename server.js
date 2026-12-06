@@ -254,6 +254,7 @@ app.get('/api/orders/:id/status', async (req, res) => {
   }
 });
 app.post('/api/admin/login', loginLimiter, async (req, res) => {
+  console.log('ADMIN LOGIN ROUTE REGISTERED');
   try {
     const { username, password } = req.body;
     const result = await pool.query(
