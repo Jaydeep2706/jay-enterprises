@@ -136,6 +136,7 @@ async function api(url, options={}) {
     data = JSON.parse(text);
   } catch (error) {
     console.error('API Response:', text);
+    alert(text.substring(0, 500));
     throw new Error('सर्वर से JSON के बजाय HTML मिला। API URL जाँचें।');
   }
 
