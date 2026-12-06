@@ -185,6 +185,7 @@ $('loginForm').addEventListener('submit', async e=>{
     loadOrders();
     loadStats();
     loadTopProducts();
+    loadProfit();
   } catch(err) {
     $('message').textContent=err.message;
   } finally {
