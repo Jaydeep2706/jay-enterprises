@@ -531,13 +531,13 @@ image:$('image').value
 }
 
 
-async function editProduct(id){
+async function editProduct(id, oldCost){
   const name = prompt('सामान का नया नाम लिखें');
   if(name === null) return;
 
   const price = prompt('सामान की नई कीमत लिखें');
   if(price === null) return;
-const cost_price = prompt('सामान की नई खरीद कीमत लिखें');
+const cost_price = prompt('सामान की नई खरीद कीमत लिखें', oldCost);
 if(cost_price === null) return;
   try {
     await api('/api/admin/products/'+id,{
