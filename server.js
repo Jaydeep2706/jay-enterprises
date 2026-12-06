@@ -600,11 +600,4 @@ async function start() {
     process.exit(1);
   }
 }
-app.use((req, res) => {
-  res.status(404).json({
-    error: 'URL नहीं मिला',
-    url: req.originalUrl,
-    method: req.method
-  });
-});
 start();
