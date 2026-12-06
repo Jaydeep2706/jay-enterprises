@@ -228,6 +228,24 @@ app.post('/api/orders', async (req, res) => {
   );
 }
 await client.query('COMMIT');
+    res.status(201).json({
+  message: 'ऑर्डर सफलतापूर्वक दर्ज हुआ',
+  order_id: order.rows[0].id,
+  total: total,
+  delivery_fee: deliveryFee
+});
+
+} catch (error) {
+  await client.query('ROLLBACK');
+  console.error(error);
+  res.status(400).json({
+    error: error.message || 'ऑर्डर नहीं हो सका'
+  });
+
+} finally {
+  client.release();
+}
+});
 app.get('/api/orders/:id/status', async (req, res) => {
   try {
     const orderId = Number(req.params.id);
