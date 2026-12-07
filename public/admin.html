@@ -347,7 +347,20 @@ console.log('Profit Report:', data);
 
     $('grossProfit').textContent =
       Number(data.gross_profit).toFixed(2);
+const totalProducts = data.products.length;
 
+const totalQuantity = data.products.reduce(
+  (sum, p) => sum + Number(p.total_quantity || 0), 0
+);
+
+$('profitProductSummary').innerHTML = `
+  <div class="item">
+    कुल बिके सामानों के प्रकार: <b>${totalProducts}</b><br>
+    कुल बिकी मात्रा: <b>${totalQuantity}</b><br>
+    सभी सामानों का कुल मुनाफा:
+    <b>₹${Number(data.gross_profit).toFixed(2)}</b>
+  </div>
+`;
     $('profitProducts').innerHTML = data.products.map(p => `
       <div class="item">
         <b>${escapeHtml(p.product_name)}</b><br>
