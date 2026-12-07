@@ -26,7 +26,6 @@ if (!process.env.ADMIN_USERNAME || !process.env.ADMIN_PASSWORD) {
 if (process.env.ADMIN_PASSWORD.length < 12) {
   throw new Error('ADMIN_PASSWORD must be at least 12 characters');
 }
-
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: false
