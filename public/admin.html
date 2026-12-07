@@ -52,7 +52,22 @@ button{background:#075e54;color:white;border:0;border-radius:6px}
 <hr>
 <hr>
 <h3>📆 तारीख के अनुसार मुनाफा रिपोर्ट</h3>
+<hr>
+<h3>📅 अवधि के अनुसार मुनाफा रिपोर्ट</h3>
 
+<label>शुरुआती तारीख</label>
+<input type="date" id="profitFrom">
+
+<label>अंतिम तारीख</label>
+<input type="date" id="profitTo">
+
+<button onclick="loadProfitRange()">
+  रिपोर्ट देखें
+</button>
+
+<div id="rangeProfitResult">
+  तारीख चुनकर रिपोर्ट देखें।
+</div>
 <input type="date" id="profitDate">
 
 <button onclick="loadProfitByDate()">
