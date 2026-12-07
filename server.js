@@ -409,6 +409,36 @@ res.json({
     res.status(500).json({ error: 'रिपोर्ट लोड नहीं हुई' });
   }
 });
+app.get('/api/admin/monthly-profit', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        TO_CHAR(DATE_TRUNC('month', o.created_at), 'YYYY-MM') AS month,
+        COALESCE(SUM(oi.price * oi.quantity), 0) AS sales,
+        COALESCE(SUM(
+          (CASE WHEN oi.cost_price > 0
+          THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END)
+          * oi.quantity
+        ), 0) AS cost,
+        COALESCE(SUM(
+          (oi.price - CASE WHEN oi.cost_price > 0
+          THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END)
+          * oi.quantity
+        ), 0) AS profit
+      FROM order_items oi
+      JOIN orders o ON o.id = oi.order_id
+      LEFT JOIN products p ON p.id = oi.product_id
+      WHERE o.status != 'रद्द'
+      GROUP BY DATE_TRUNC('month', o.created_at)
+      ORDER BY DATE_TRUNC('month', o.created_at)
+    `);
+
+    res.json(result.rows);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'महीने की रिपोर्ट लोड नहीं हुई' });
+  }
+});
 app.get('/api/admin/profit-range', requireAdmin, async (req, res) => {
   try {
     const { from, to } = req.query;
