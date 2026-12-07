@@ -339,6 +339,28 @@ console.log('Profit Report:', data);
     $('profitProducts').textContent = e.message;
   }
   }
+  async function loadProfitByDate() {
+  const date = $('profitDate').value;
+
+  if (!date) {
+    alert('कृपया तारीख चुनें');
+    return;
+  }
+
+  try {
+    const data = await api(
+      '/api/admin/profit-by-date?date=' + encodeURIComponent(date)
+    );
+
+    $('dateProfitResult').innerHTML = `
+      <p>कुल बिक्री: ₹${Number(data.sales).toFixed(2)}</p>
+      <p>खरीद लागत: ₹${Number(data.cost).toFixed(2)}</p>
+      <p>कुल मुनाफा: ₹${Number(data.profit).toFixed(2)}</p>
+    `;
+  } catch (error) {
+    $('dateProfitResult').textContent = error.message;
+  }
+  }
   function drawDailySalesChart(stats){
   const canvas = $('dailySalesChart');
   if(!canvas) return;
