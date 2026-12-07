@@ -426,23 +426,6 @@ JOIN orders o ON o.id = oi.order_id
 LEFT JOIN products p ON p.id = oi.product_id
       WHERE o.status != 'रद्द'
     `);
-const periodProfit = await pool.query(`
-  SELECT
-    COALESCE(SUM(oi.price * oi.quantity), 0) AS sales,
-    COALESCE(SUM(
-      (CASE WHEN oi.cost_price > 0 THEN oi.cost_price
-      ELSE COALESCE(p.cost_price, 0) END) * oi.quantity
-    ), 0) AS cost,
-    COALESCE(SUM(
-      (oi.price - CASE WHEN oi.cost_price > 0 THEN oi.cost_price
-      ELSE COALESCE(p.cost_price, 0) END) * oi.quantity
-    ), 0) AS profit
-  FROM order_items oi
-  JOIN orders o ON o.id = oi.order_id
-  LEFT JOIN products p ON p.id = oi.product_id
-  WHERE o.status != 'रद्द'
-`);
-
 const dailyProfit = await pool.query(`
   SELECT
     COALESCE(SUM(oi.price * oi.quantity), 0) AS sales,
