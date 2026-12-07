@@ -375,6 +375,37 @@ console.log('Profit Report:', data);
     $('dateProfitResult').textContent = error.message;
   }
   }
+  async function loadProfitRange() {
+  const from = $('profitFrom').value;
+  const to = $('profitTo').value;
+
+  if (!from || !to) {
+    alert('कृपया दोनों तारीख चुनें');
+    return;
+  }
+
+  if (from > to) {
+    alert('अंतिम तारीख शुरुआती तारीख से पहले नहीं हो सकती');
+    return;
+  }
+
+  try {
+    const data = await api(
+      '/api/admin/profit-range?from=' +
+      encodeURIComponent(from) +
+      '&to=' +
+      encodeURIComponent(to)
+    );
+
+    $('rangeProfitResult').innerHTML = `
+      <p>कुल बिक्री: ₹${Number(data.sales).toFixed(2)}</p>
+      <p>खरीद लागत: ₹${Number(data.cost).toFixed(2)}</p>
+      <p>कुल मुनाफा: ₹${Number(data.profit).toFixed(2)}</p>
+    `;
+  } catch (error) {
+    $('rangeProfitResult').textContent = error.message;
+  }
+}
   function drawDailySalesChart(stats){
   const canvas = $('dailySalesChart');
   if(!canvas) return;
