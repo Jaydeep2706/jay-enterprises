@@ -13,8 +13,6 @@ app.use(express.urlencoded({ extended: true }));
 const PORT = process.env.PORT || 10000;
 
 if (!process.env.DATABASE_URL) {
-
-
   throw new Error('DATABASE_URL is required');
 }
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
