@@ -412,6 +412,55 @@ console.log('Profit Report:', data);
     $('rangeProfitResult').textContent = error.message;
   }
 }
+  async function loadMonthlyProfit() {
+  try {
+    const data = await api('/api/admin/monthly-profit');
+
+    const canvas = $('monthlyProfitChart');
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    const width = canvas.parentElement.clientWidth || 300;
+    const height = 180;
+
+    canvas.width = width;
+    canvas.height = height;
+
+    ctx.clearRect(0, 0, width, height);
+
+    const max = Math.max(...data.map(d => Number(d.profit) || 0), 1);
+    const gap = width / Math.max(data.length, 1);
+    const barWidth = Math.min(30, gap / 2);
+
+    data.forEach((d, i) => {
+      const value = Number(d.profit) || 0;
+      const barHeight = Math.abs(value) / max * 100;
+      const x = gap * i + (gap - barWidth) / 2;
+      const y = 125 - barHeight;
+
+      ctx.fillStyle = '#2196f3';
+      ctx.fillRect(x, y, barWidth, barHeight);
+
+      ctx.fillStyle = '#222';
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('₹' + value.toFixed(0), x + barWidth / 2, y - 5);
+      ctx.fillText(d.month, x + barWidth / 2, 150);
+    });
+
+    $('monthlyProfitDetails').innerHTML = data.map(d => `
+      <div class="item">
+        <b>${escapeHtml(d.month)}</b><br>
+        बिक्री: ₹${Number(d.sales).toFixed(2)}<br>
+        खरीद लागत: ₹${Number(d.cost).toFixed(2)}<br>
+        मुनाफा: ₹${Number(d.profit).toFixed(2)}
+      </div>
+    `).join('') || 'अभी कोई बिक्री नहीं हुई है।';
+
+  } catch (error) {
+    $('monthlyProfitDetails').textContent = error.message;
+  }
+}
   function drawDailySalesChart(stats){
   const canvas = $('dailySalesChart');
   if(!canvas) return;
