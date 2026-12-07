@@ -409,6 +409,46 @@ res.json({
     res.status(500).json({ error: 'रिपोर्ट लोड नहीं हुई' });
   }
 });
+app.get('/api/admin/profit-range', requireAdmin, async (req, res) => {
+  try {
+    const { from, to } = req.query;
+
+    if (
+      !from || !to ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(from) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(to) ||
+      from > to
+    ) {
+      return res.status(400).json({ error: 'सही तारीख चुनें' });
+    }
+
+    const result = await pool.query(`
+      SELECT
+        COALESCE(SUM(oi.price * oi.quantity), 0) AS sales,
+        COALESCE(SUM(
+          (CASE WHEN oi.cost_price > 0
+          THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END)
+          * oi.quantity
+        ), 0) AS cost,
+        COALESCE(SUM(
+          (oi.price - CASE WHEN oi.cost_price > 0
+          THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END)
+          * oi.quantity
+        ), 0) AS profit
+      FROM order_items oi
+      JOIN orders o ON o.id = oi.order_id
+      LEFT JOIN products p ON p.id = oi.product_id
+      WHERE o.status != 'रद्द'
+        AND o.created_at >= $1::date
+        AND o.created_at < ($2::date + INTERVAL '1 day')
+    `, [from, to]);
+
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'अवधि की रिपोर्ट लोड नहीं हुई' });
+  }
+});
 app.get('/api/admin/profit-by-date', requireAdmin, async (req, res) => {
   try {
     const { date } = req.query;
