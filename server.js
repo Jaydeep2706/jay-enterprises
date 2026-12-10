@@ -725,7 +725,7 @@ if (duplicate.rowCount > 0) {
        VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING *`,
       [
-        name,
+        finalName,
         name_en || '',
         price,
         Math.max(0, Number(req.body.cost_price) || 0),
