@@ -701,6 +701,23 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
   }
 
   try {
+    const cleanName = String(name)
+  .normalize('NFC')
+  .trim()
+  .replace(/\s+/g, ' ');
+
+const duplicate = await pool.query(
+  `SELECT id FROM products
+   WHERE LOWER(REGEXP_REPLACE(TRIM(name), '[[:space:]]+', ' ', 'g')) = LOWER($1)
+   LIMIT 1`,
+  [cleanName]
+);
+
+if (duplicate.rowCount > 0) {
+  return res.status(409).json({
+    error: 'इस नाम का सामान पहले से मौजूद है। दूसरा नाम लिखें।'
+  });
+}
     const result = await pool.query(
       `INSERT INTO products
        (name, name_en, price, cost_price, category, image, stock)
