@@ -619,7 +619,29 @@ app.get('/api/admin/top-products', requireAdmin, async (req, res) => {
       ORDER BY total_quantity DESC
       LIMIT 10
     `);
+app.get('/api/admin/products', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        id,
+        name,
+        name_en,
+        price,
+        cost_price,
+        (price - cost_price) AS profit_per_item,
+        category,
+        stock,
+        active
+      FROM products
+      ORDER BY id DESC
+    `);
 
+    res.json(result.rows);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'सामान की सूची लोड नहीं हुई' });
+  }
+});
     res.json(result.rows);
 
   } catch (error) {
