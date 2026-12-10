@@ -708,7 +708,8 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
 const finalName = cleanName.replace(/धुप/g, 'धूप');
 const duplicate = await pool.query(
   `SELECT id FROM products
-   WHERE LOWER(REGEXP_REPLACE(TRIM(name), '[[:space:]]+', ' ', 'g')) = LOWER($1)
+  WHERE LOWER(REPLACE(TRIM(name), 'ु', 'ू')) =
+      LOWER(REPLACE(TRIM($1), 'ु', 'ू'))
    LIMIT 1`,
   [finalName]
 );
