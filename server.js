@@ -710,7 +710,7 @@ const duplicate = await pool.query(
   `SELECT id FROM products
    WHERE LOWER(REGEXP_REPLACE(TRIM(name), '[[:space:]]+', ' ', 'g')) = LOWER($1)
    LIMIT 1`,
-  [cleanName]
+  [finalName]
 );
 
 if (duplicate.rowCount > 0) {
