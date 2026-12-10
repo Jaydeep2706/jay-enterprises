@@ -553,7 +553,8 @@ async function loadProducts(){
     const data = await api('/api/admin/products');
     $('products').innerHTML = data.map(p => `
   <div class="item">
-    <b>${escapeHtml(p.name)}</b><br>
+    <b>${escapeHtml(p.name || 'नाम खाली है')}</b><br>
+सामान ID: ${p.id}<br>
     खरीद कीमत: ₹${Number(p.cost_price) || 0}<br>
     बिक्री कीमत: ₹${Number(p.price) || 0}<br>
     प्रति नग मुनाफा: ₹${(Number(p.price) - Number(p.cost_price)).toFixed(2)}<br>
