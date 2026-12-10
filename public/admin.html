@@ -547,27 +547,31 @@ $('cancelledOrders').textContent = stats.cancelled_orders;
 
 async function loadProducts(){
   try {
-    const data = await api('/api/products');
-
+    const data = await api('/api/admin/products');
     $('products').innerHTML = data.map(p => `
-      <div class="item">
-        <b>${escapeHtml(p.name)}</b> — ₹${p.price}<br>
-        उपलब्ध स्टॉक: ${Number(p.stock) || 0} नग<br>
+  <div class="item">
+    <b>${escapeHtml(p.name)}</b><br>
+    खरीद कीमत: ₹${Number(p.cost_price) || 0}<br>
+    बिक्री कीमत: ₹${Number(p.price) || 0}<br>
+    प्रति नग मुनाफा: ₹${(Number(p.price) - Number(p.cost_price)).toFixed(2)}<br>
+    उपलब्ध स्टॉक: ${Number(p.stock) || 0} नग<br>
 
-        <input type="number" id="stock-${p.id}"
-          min="0" value="${Number(p.stock) || 0}">
+    <input type="number" id="stock-${p.id}"
+      min="0" value="${Number(p.stock) || 0}">
 
-        <button onclick="updateStock(${p.id})">
-          स्टॉक अपडेट करें
-        </button>
+    <button onclick="updateStock(${p.id})">
+      स्टॉक अपडेट करें
+    </button>
 
-        <button onclick="editProduct(${p.id}, ${Number(p.cost_price) || 0})">Edit करें</button>
-        <button onclick="deleteProduct(${p.id})" style="background:#c62828;">
-          Delete करें
-        </button>
-      </div>
-    `).join('') || 'अभी कोई सामान नहीं है';
+    <button onclick="editProduct(${p.id}, ${Number(p.cost_price) || 0})">
+      Edit करें
+    </button>
 
+    <button onclick="deleteProduct(${p.id})" style="background:#c62828;">
+      Delete करें
+    </button>
+  </div>
+`).join('') || 'अभी कोई सामान नहीं है';
   } catch(e) {
     $('status').textContent = e.message;
   }
