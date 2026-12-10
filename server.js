@@ -763,25 +763,36 @@ app.patch('/api/admin/products/:id/stock', requireAdmin, async (req, res) => {
     res.status(500).json({ error: 'स्टॉक अपडेट नहीं हुआ' });
   }
 });
+
 app.patch('/api/admin/products/:id', requireAdmin, async (req, res) => {
   const { name, name_en, price, cost_price, category, image, active } = req.body;
 
   try {
-    if (name) {
-  const duplicate = await pool.query(
-    `SELECT id FROM products
-     WHERE LOWER(TRIM(name)) = LOWER(TRIM($1))
-       AND id != $2
-     LIMIT 1`,
-    [name, req.params.id]
-  );
+    const cleanName = name == null
+      ? null
+      : String(name).normalize('NFC').trim().replace(/\s+/g, ' ');
 
-  if (duplicate.rowCount > 0) {
-    return res.status(409).json({
-      error: 'इस नाम का दूसरा सामान पहले से मौजूद है।'
-    });
-  }
+    const finalName = cleanName == null
+      ? null
+      : cleanName.replace(/धुप/g, 'धूप');
+
+    if (finalName) {
+      const duplicate = await pool.query(
+        `SELECT id FROM products
+         WHERE LOWER(REPLACE(TRIM(name), 'धुप', 'धूप')) =
+               LOWER(REPLACE(TRIM($1), 'धुप', 'धूप'))
+           AND id != $2
+         LIMIT 1`,
+        [finalName, req.params.id]
+      );
+
+      if (duplicate.rowCount > 0) {
+        return res.status(409).json({
+          error: 'इस नाम का दूसरा सामान पहले से मौजूद है।'
+        });
+      }
     }
+
     const result = await pool.query(
       `UPDATE products
        SET name = COALESCE($1, name),
@@ -793,8 +804,7 @@ app.patch('/api/admin/products/:id', requireAdmin, async (req, res) => {
            active = COALESCE($7, active)
        WHERE id = $8 RETURNING *`,
       [
-       cleanName,
-        name ?? null,
+        finalName,
         name_en ?? null,
         price ?? null,
         cost_price ?? null,
@@ -805,7 +815,10 @@ app.patch('/api/admin/products/:id', requireAdmin, async (req, res) => {
       ]
     );
 
-    if (!result.rowCount) return res.status(404).json({ error: 'सामान नहीं मिला' });
+    if (!result.rowCount) {
+      return res.status(404).json({ error: 'सामान नहीं मिला' });
+    }
+
     res.json(result.rows[0]);
   } catch (error) {
     console.error(error);
