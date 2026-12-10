@@ -607,6 +607,7 @@ res.json({
     res.status(500).json({ error: 'मुनाफा रिपोर्ट लोड नहीं हुई' });
   }
 });
+
 app.get('/api/admin/top-products', requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(`
@@ -619,6 +620,16 @@ app.get('/api/admin/top-products', requireAdmin, async (req, res) => {
       ORDER BY total_quantity DESC
       LIMIT 10
     `);
+
+    res.json(result.rows);
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'टॉप सामान की रिपोर्ट लोड नहीं हुई' });
+  }
+});
+
+
 app.get('/api/admin/products', requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(`
@@ -637,16 +648,10 @@ app.get('/api/admin/products', requireAdmin, async (req, res) => {
     `);
 
     res.json(result.rows);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'सामान की सूची लोड नहीं हुई' });
-  }
-});
-    res.json(result.rows);
 
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'सामान की रिपोर्ट लोड नहीं हुई' });
+    res.status(500).json({ error: 'सामान की सूची लोड नहीं हुई' });
   }
 });
 
