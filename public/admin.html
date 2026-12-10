@@ -204,12 +204,15 @@ async function api(url, options={}) {
   let data;
   try {
     data = JSON.parse(text);
-  } catch (error) {
+} catch (error) {
+    console.error('गलत API URL:', url);
+    console.error('HTTP Status:', response.status);
     console.error('API Response:', text);
-    alert(text.substring(0, 500));
-    throw new Error('सर्वर से JSON के बजाय HTML मिला। API URL जाँचें।');
-  }
 
+    throw new Error(
+      `${url} से JSON नहीं मिला। HTTP Status: ${response.status}`
+    );
+  }
   if (!response.ok) {
     throw new Error(data.error || 'कुछ समस्या हुई');
   }
