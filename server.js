@@ -705,7 +705,7 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
   .normalize('NFC')
   .trim()
   .replace(/\s+/g, ' ');
-
+const finalName = cleanName.replace(/धुप/g, 'धूप');
 const duplicate = await pool.query(
   `SELECT id FROM products
    WHERE LOWER(REGEXP_REPLACE(TRIM(name), '[[:space:]]+', ' ', 'g')) = LOWER($1)
