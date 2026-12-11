@@ -583,7 +583,7 @@ async function loadProducts(){
 }
   async function loadLowStock(){
   try {
-    const data = await api('/api/products');
+    const data = await api('/api/admin/products');
 
     const lowItems = data.filter(p => Number(p.stock) <= 5);
 
