@@ -171,7 +171,22 @@ const items=ids.map(id=>({
 product_id:Number(id),
 quantity:Number(cart[id])
 }));
+// स्टॉक की जाँच
+for (const id of ids) {
+  const p = products.find(x => Number(x.id) === Number(id));
+  const qty = Number(cart[id]);
 
+  if (!p || Number(p.stock) <= 0) {
+    messageBox.textContent = `${p ? p.name : 'यह सामान'} का स्टॉक समाप्त है।`;
+    return;
+  }
+
+  if (qty > Number(p.stock)) {
+    messageBox.textContent =
+      `${p.name} का केवल ${p.stock} नग स्टॉक उपलब्ध है।`;
+    return;
+  }
+}
 const total=ids.reduce((sum,id)=>{
 const p=products.find(x=>Number(x.id)===Number(id));
 return sum+(p?Number(p.price)*cart[id]:0);
