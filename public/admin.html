@@ -576,6 +576,7 @@ async function loadProducts(){
     </button>
   </div>
 `).join('') || 'अभी कोई सामान नहीं है';
+    await loadLowStock();
   } catch(e) {
     $('status').textContent = e.message;
   }
