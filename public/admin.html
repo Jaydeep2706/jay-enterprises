@@ -746,6 +746,25 @@ if(cost_price === null) return;
     alert(e.message);
   }
 }
+  async function toggleProductActive(id, active) {
+  const nextActive = active === 1 ? 0 : 1;
+
+  if (!confirm(nextActive === 1
+    ? 'क्या सामान चालू करना चाहते हैं?'
+    : 'क्या सामान बंद करना चाहते हैं?')) return;
+
+  try {
+    await api('/api/admin/products/' + id, {
+      method: 'PATCH',
+      body: JSON.stringify({ active: nextActive })
+    });
+
+    alert(nextActive === 1 ? 'सामान चालू हो गया' : 'सामान बंद हो गया');
+    loadProducts();
+  } catch (e) {
+    alert(e.message);
+  }
+  }
 async function logout(){
   try {
     await api('/api/admin/logout', {
