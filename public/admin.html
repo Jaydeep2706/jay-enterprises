@@ -552,6 +552,8 @@ async function loadProducts(){
   try {
     const data = await api('/api/admin/products');
     $('products').innerHTML = data.map(p => `
+    console.log('Products loaded:', data.length);
+console.log('Product IDs:', data.map(p => p.id));
   <div class="item">
     <b>${escapeHtml(p.name || 'नाम खाली है')}</b><br>
 सामान ID: ${p.id}<br>
