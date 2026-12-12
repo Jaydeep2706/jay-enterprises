@@ -100,29 +100,55 @@ searchText=value.toLowerCase().trim();
 showProducts();
 }
 function showProducts(){
-const area=document.getElementById('products');
-const filtered=products.filter(p=>
-String(p.name||'').toLowerCase().includes(searchText)||
-String(p.name_en||'').toLowerCase().includes(searchText)||
-String(p.category||'').toLowerCase().includes(searchText)
-);
+  const area = document.getElementById('products');
 
-if(filtered.length===0){
-area.textContent=products.length?'कोई सामान नहीं मिला।':'अभी कोई सामान उपलब्ध नहीं है।';
-return;
-}
+  const filtered = products.filter(p =>
+    String(p.name || '').toLowerCase().includes(searchText) ||
+    String(p.name_en || '').toLowerCase().includes(searchText) ||
+    String(p.category || '').toLowerCase().includes(searchText)
+  );
 
-area.innerHTML=filtered.map(p=>`
-<div class="product">
-${p.image?`<img src="${safe(p.image)}" alt="${safe(p.name)}">`:''}
-<h3>${safe(p.name)}</h3>
-<p>${safe(p.name_en||'')}</p>
-<p class="price">₹${Number(p.price).toFixed(2)}</p>
-<p>उपलब्ध स्टॉक: ${Number(p.stock)||0} नग</p>
-${Number(p.stock)>0
-? `<button onclick="addCart(${Number(p.id)})">कार्ट में जोड़ें</button>`
-: `<button disabled>स्टॉक समाप्त</button>`}
-</div>`).join('');
+  if(filtered.length === 0){
+    area.textContent = products.length
+      ? 'कोई सामान नहीं मिला।'
+      : 'अभी कोई सामान उपलब्ध नहीं है।';
+    return;
+  }
+
+  area.innerHTML = `
+    <div class="product-grid">
+      ${filtered.map(p => `
+        <div class="product product-card">
+          <div class="product-photo">
+            ${p.image
+              ? `<img src="${safe(p.image)}" alt="${safe(p.name)}" loading="lazy">`
+              : `<div class="no-photo">🛍️</div>`
+            }
+          </div>
+
+          <div class="product-details">
+            <h3>${safe(p.name || 'सामान')}</h3>
+            ${p.name_en
+              ? `<p class="product-english">${safe(p.name_en)}</p>`
+              : ''
+            }
+
+            <p class="price">₹${(Number(p.price) || 0).toFixed(2)}</p>
+            <p class="product-stock">
+              उपलब्ध स्टॉक: ${Number(p.stock) || 0} नग
+            </p>
+
+            ${Number(p.stock) > 0
+              ? `<button class="add-cart-btn" onclick="addCart(${Number(p.id)})">
+                   🛒 कार्ट में जोड़ें
+                 </button>`
+              : `<button class="add-cart-btn" disabled>स्टॉक समाप्त</button>`
+            }
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
 }
 function changeQty(id,change){
 cart[id]=(cart[id]||0)+change;
