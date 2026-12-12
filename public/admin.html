@@ -574,9 +574,6 @@ async function loadProducts(){
   ${p.active == 1 ? 'सामान बंद करें' : 'सामान चालू करें'}
 </button>
     
-    <button onclick="toggleProductActive(${p.id}, ${p.active == 1 ? 1 : 0})">
-  ${p.active == 1 ? 'सामान बंद करें' : 'सामान चालू करें'}
-</button>
   </div>
 `).join('') || 'अभी कोई सामान नहीं है';
     await loadLowStock();
