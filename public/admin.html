@@ -574,6 +574,9 @@ async function loadProducts(){
     <button onclick="deleteProduct(${p.id})" style="background:#c62828;">
       Delete करें
     </button>
+    <button onclick="toggleProductActive(${p.id}, ${p.active == 1 ? 1 : 0})">
+  ${p.active == 1 ? 'सामान बंद करें' : 'सामान चालू करें'}
+</button>
   </div>
 `).join('') || 'अभी कोई सामान नहीं है';
     await loadLowStock();
