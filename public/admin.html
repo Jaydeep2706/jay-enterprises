@@ -190,7 +190,33 @@ button{background:#075e54;color:white;border:0;border-radius:6px}
 <script>
    alert('JavaScript चालू है');
 const $ = id => document.getElementById(id);
+function showPanel(panel) {
+  document.getElementById('reportPanel').style.display = 'none';
 
+  document.querySelectorAll('.inventoryPanel').forEach(el => {
+    el.style.display = 'none';
+  });
+
+  document.querySelectorAll('.ordersPanel').forEach(el => {
+    el.style.display = 'none';
+  });
+
+  if (panel === 'reportPanel') {
+    document.getElementById('reportPanel').style.display = 'block';
+  }
+
+  if (panel === 'inventoryPanel') {
+    document.querySelectorAll('.inventoryPanel').forEach(el => {
+      el.style.display = 'block';
+    });
+  }
+
+  if (panel === 'ordersPanel') {
+    document.querySelectorAll('.ordersPanel').forEach(el => {
+      el.style.display = 'block';
+    });
+  }
+}
 async function api(url, options={}) {
   const response = await fetch(url, {
     credentials: 'same-origin',
