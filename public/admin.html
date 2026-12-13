@@ -784,9 +784,14 @@ console.log('Cloudinary Image URL:', imageUrl);
     fileInput.accept = 'image/*';
 
     const file = await new Promise(resolve => {
-      fileInput.onchange = () => resolve(fileInput.files[0] || null);
-      fileInput.click();
-    });
+  fileInput.addEventListener('change', () => {
+    resolve(fileInput.files[0] || null);
+  }, { once: true });
+
+  document.body.appendChild(fileInput);
+  fileInput.style.display = 'none';
+  fileInput.click();
+});
 
     let imageUrl = '';
 
