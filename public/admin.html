@@ -553,6 +553,12 @@ async function loadProducts(){
     $('products').innerHTML = data.map(p => `
     
   <div class="item">
+  ${p.image
+  ? `<img src="${escapeHtml(p.image)}"
+       alt="${escapeHtml(p.name)}"
+       style="width:100px;height:100px;object-fit:contain;border-radius:8px;"><br>`
+  : '📷 फोटो उपलब्ध नहीं है<br>'
+}
     <b>${escapeHtml(p.name || 'नाम खाली है')}</b><br>
 सामान ID: ${p.id}<br>
     खरीद कीमत: ₹${Number(p.cost_price) || 0}<br>
