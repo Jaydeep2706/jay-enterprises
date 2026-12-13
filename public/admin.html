@@ -696,7 +696,33 @@ async function checkLogin(){
     loadLowStock();
   } catch(e) {}
 }
+async function uploadProductImage(file) {
+  if (!file) return '';
 
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('फोटो 5 MB से छोटी होनी चाहिए');
+  }
+
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('upload_preset', 'jay_enterprises');
+
+  const response = await fetch(
+    'https://api.cloudinary.com/v1_1/zong9rj0/image/upload',
+    {
+      method: 'POST',
+      body: formData
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error?.message || 'फोटो अपलोड नहीं हुई');
+  }
+
+  return data.secure_url;
+}
 async function addProduct(){
   try {
     const file = $('image').files[0];
