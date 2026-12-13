@@ -699,28 +699,43 @@ async function checkLogin(){
 
 async function addProduct(){
   try {
+    const file = $('image').files[0];
+
+    $('status').textContent = 'फोटो अपलोड हो रही है...';
+
+    const imageUrl = file
+      ? await uploadProductImage(file)
+      : '';
+
     await api('/api/admin/products',{
       method:'POST',
       body:JSON.stringify({
         name:$('pname').value,
         name_en:$('pnameen').value,
         price:$('price').value,
-       category:$('category').value,
-image:$('image').value
+        cost_price:$('costPrice').value,
+        stock:$('stock').value,
+        category:$('category').value,
+        image:imageUrl
       })
     });
+
     $('status').textContent='सामान सफलतापूर्वक जुड़ गया';
+
     $('pname').value='';
     $('pnameen').value='';
     $('price').value='';
+    $('costPrice').value='';
+    $('stock').value='0';
     $('category').value='';
     $('image').value='';
+
     loadProducts();
-  } catch(e){$('status').textContent=e.message}
+
+  } catch(e) {
+    $('status').textContent=e.message;
+  }
 }
-
-
-async function editProduct(id, oldCost){
   const name = prompt('सामान का नया नाम लिखें');
   if(name === null) return;
 
