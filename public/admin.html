@@ -768,7 +768,7 @@ console.log('Cloudinary Image URL:', imageUrl);
     $('status').textContent=e.message;
   }
 }
-  async function editProduct(id, oldCost){
+ async function editProduct(id, oldCost){
   const name = prompt('सामान का नया नाम लिखें');
   if(name === null) return;
 
@@ -778,26 +778,40 @@ console.log('Cloudinary Image URL:', imageUrl);
   const cost_price = prompt('सामान की नई खरीद कीमत लिखें', oldCost);
   if(cost_price === null) return;
 
-  const image = prompt('सामान की फोटो का URL लिखें (खाली छोड़ने पर पुरानी फोटो रहेगी)');
-  if(image === null) return;
-
   try {
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/*';
+
+    const file = await new Promise(resolve => {
+      fileInput.onchange = () => resolve(fileInput.files[0] || null);
+      fileInput.click();
+    });
+
+    let imageUrl = '';
+
+    if(file){
+      $('status').textContent = 'नई फोटो अपलोड हो रही है...';
+      imageUrl = await uploadProductImage(file);
+    }
+
     await api('/api/admin/products/' + id, {
       method: 'PATCH',
       body: JSON.stringify({
         name: name,
         price: price,
         cost_price: cost_price,
-        ...(image.trim() ? { image: image.trim() } : {})
+        ...(imageUrl ? { image: imageUrl } : {})
       })
     });
 
-    alert('सामान अपडेट हो गया');
+    alert('सामान और फोटो अपडेट हो गए');
     loadProducts();
+
   } catch(e){
     alert(e.message);
   }
-  }
+ }
 
   async function toggleProductActive(id, active) {
   const nextActive = active === 1 ? 0 : 1;
