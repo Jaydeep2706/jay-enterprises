@@ -733,6 +733,27 @@ async function uploadProductImage(file) {
 
   return data.secure_url;
 }
+  async function changeProductPhoto(id, input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  try {
+    $('status').textContent = 'फोटो अपलोड हो रही है...';
+
+    const imageUrl = await uploadProductImage(file);
+
+    await api('/api/admin/products/' + id, {
+      method: 'PATCH',
+      body: JSON.stringify({ image: imageUrl })
+    });
+
+    $('status').textContent = 'फोटो सफलतापूर्वक बदल गई';
+    await loadProducts();
+
+  } catch(e) {
+    $('status').textContent = e.message;
+  }
+  }
 async function addProduct(){
   try {
     const file = $('image').files[0];
