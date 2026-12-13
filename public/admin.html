@@ -191,6 +191,7 @@ button{background:#075e54;color:white;border:0;border-radius:6px}
    alert('JavaScript चालू है');
 const $ = id => document.getElementById(id);
 function showPanel(panel) {
+  alert('बटन काम कर रहा है: ' + panel);
   document.getElementById('reportPanel').style.display = 'none';
 
   document.querySelectorAll('.inventoryPanel').forEach(el => {
