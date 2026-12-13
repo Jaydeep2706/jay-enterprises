@@ -638,6 +638,7 @@ app.get('/api/admin/products', requireAdmin, async (req, res) => {
         name,
         name_en,
         price,
+        image,
         cost_price,
         (price - cost_price) AS profit_per_item,
         category,
