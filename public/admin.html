@@ -736,6 +736,7 @@ async function addProduct(){
     $('status').textContent=e.message;
   }
 }
+  async function editProduct(id, oldCost){
   const name = prompt('सामान का नया नाम लिखें');
   if(name === null) return;
 
@@ -764,7 +765,7 @@ async function addProduct(){
   } catch(e){
     alert(e.message);
   }
-}
+  }
 
   async function toggleProductActive(id, active) {
   const nextActive = active === 1 ? 0 : 1;
