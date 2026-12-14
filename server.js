@@ -108,11 +108,59 @@ CREATE TABLE IF NOT EXISTS push_vapid_keys (
   public_key TEXT NOT NULL,
   private_key TEXT NOT NULL
 );
-  id SERIAL PRIMARY KEY,
-  subscription JSONB NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS admins (
+      id SERIAL PRIMARY KEY,
+      username TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS products (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      name_en TEXT DEFAULT '',
+      price NUMERIC(10,2) NOT NULL,
+      category TEXT DEFAULT '',
+      image TEXT DEFAULT '',
+      active INTEGER DEFAULT 1,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS orders (
+      id SERIAL PRIMARY KEY,
+      customer_name TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      address TEXT NOT NULL,
+      village TEXT DEFAULT '',
+      total NUMERIC(10,2) NOT NULL,
+      delivery_fee NUMERIC(10,2) NOT NULL,
+      status TEXT DEFAULT 'नया',
+      payment_method TEXT DEFAULT 'Cash on Delivery',
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS order_items (
+      id SERIAL PRIMARY KEY,
+      order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE,
+      product_id INTEGER REFERENCES products(id),
+      product_name TEXT NOT NULL,
+      price NUMERIC(10,2) NOT NULL,
+      quantity INTEGER NOT NULL,
+      cost_price NUMERIC(10,2) DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS push_subscriptions (
+      id SERIAL PRIMARY KEY,
+      subscription JSONB NOT NULL,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS push_vapid_keys (
+      id INTEGER PRIMARY KEY,
+      public_key TEXT NOT NULL,
+      private_key TEXT NOT NULL
+    );
+`);
 `);
 await pool.query(`
 ALTER TABLE products
