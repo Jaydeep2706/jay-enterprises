@@ -220,6 +220,29 @@ function showProducts(){
     </div>
   `;
 }
+  function addCart(id) {
+  const product = products.find(p => Number(p.id) === Number(id));
+
+  if (!product) {
+    alert('सामान नहीं मिला');
+    return;
+  }
+
+  const currentQty = Number(cart[id]) || 0;
+  const stock = Number(product.stock) || 0;
+
+  if (currentQty >= stock) {
+    alert('माफ कीजिए, इतना स्टॉक उपलब्ध नहीं है।');
+    return;
+  }
+
+  cart[id] = currentQty + 1;
+
+  showCart();
+
+  document.getElementById('message').textContent =
+    product.name + ' कार्ट में जोड़ दिया गया।';
+  }
 function changeQty(id,change){
 cart[id]=(cart[id]||0)+change;
 if(cart[id]<=0)delete cart[id];
