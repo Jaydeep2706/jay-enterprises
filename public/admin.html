@@ -685,7 +685,31 @@ function playOrderBeep() {
 async function loadOrders(){
   try {
     const orders = await api('/api/admin/orders');
+const newOrders = orders.filter(o => o.status === 'नया');
 
+$('newOrderCount').textContent = newOrders.length;
+
+if (knownNewOrderIds === null) {
+  knownNewOrderIds = new Set(
+    newOrders.map(o => Number(o.id))
+  );
+} else {
+  const arrived = newOrders.filter(
+    o => !knownNewOrderIds.has(Number(o.id))
+  );
+
+  knownNewOrderIds = new Set(
+    newOrders.map(o => Number(o.id))
+  );
+
+  if (arrived.length > 0) {
+    $('newOrderNotice').textContent =
+      '🔔 नया ऑर्डर आया है! ऑर्डर नंबर: ' +
+      arrived.map(o => o.id).join(', ');
+
+    playOrderBeep();
+  }
+}
     $('orders').innerHTML = orders.map(o => `
       <div class="item">
         <h3>ऑर्डर नंबर: ${o.id}</h3>
