@@ -34,7 +34,9 @@ button{background:#075e54;color:white;border:0;border-radius:6px}
 
 <button type="button" onclick="showPanel('inventoryPanel'); loadProducts()">📦 सामान</button>
 
-<button type="button" onclick="showPanel('ordersPanel'); loadOrders()">🛒 ऑर्डर</button>
+<button type="button" onclick="showPanel('ordersPanel'); loadOrders()">
+  🛒 ऑर्डर (<span id="newOrderCount">0</span>)
+</button>
 
 <button type="button" onclick="logout()">लॉगआउट</button>
 <p id="status"></p>
