@@ -647,6 +647,41 @@ async function loadProducts(){
     $('lowStock').textContent = e.message;
   }
   }
+  let knownNewOrderIds = null;
+let orderAudioContext = null;
+
+function enableOrderSound() {
+  const AudioContextClass =
+    window.AudioContext || window.webkitAudioContext;
+
+  if (!AudioContextClass) {
+    $('soundStatus').textContent = 'आवाज़ उपलब्ध नहीं है';
+    return;
+  }
+
+  if (!orderAudioContext) {
+    orderAudioContext = new AudioContextClass();
+  }
+
+  orderAudioContext.resume();
+  $('soundStatus').textContent = 'आवाज़ चालू है';
+}
+
+function playOrderBeep() {
+  if (!orderAudioContext) return;
+
+  const oscillator = orderAudioContext.createOscillator();
+  const gain = orderAudioContext.createGain();
+
+  oscillator.connect(gain);
+  gain.connect(orderAudioContext.destination);
+
+  oscillator.frequency.value = 880;
+  gain.gain.value = 0.15;
+
+  oscillator.start();
+  oscillator.stop(orderAudioContext.currentTime + 0.4);
+}
 async function loadOrders(){
   try {
     const orders = await api('/api/admin/orders');
