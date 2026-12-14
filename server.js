@@ -191,6 +191,43 @@ app.get('/api/push/public-key', async (req, res) => {
     });
   }
 });
+app.post('/api/push/subscribe', requireAdmin, async (req, res) => {
+  try {
+    const subscription = req.body;
+
+    if (
+      !subscription ||
+      !subscription.endpoint ||
+      !subscription.keys ||
+      !subscription.keys.p256dh ||
+      !subscription.keys.auth
+    ) {
+      return res.status(400).json({
+        error: 'गलत Subscription'
+      });
+    }
+
+    await pool.query(
+      `DELETE FROM push_subscriptions
+       WHERE subscription->>'endpoint' = $1`,
+      [subscription.endpoint]
+    );
+
+    await pool.query(
+      `INSERT INTO push_subscriptions (subscription)
+       VALUES ($1)`,
+      [JSON.stringify(subscription)]
+    );
+
+    res.json({ message: 'मोबाइल Notification चालू हो गया' });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: 'Subscription सेव नहीं हुई'
+    });
+  }
+});
 app.get('/health', async (req, res) => {
   try {
     await pool.query('SELECT 1');
