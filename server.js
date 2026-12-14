@@ -136,6 +136,33 @@ await pool.query(
    DO UPDATE SET password_hash = EXCLUDED.password_hash`,
   [process.env.ADMIN_USERNAME, hash]
 );
+  const savedKeys = await pool.query(
+  'SELECT public_key, private_key FROM push_vapid_keys WHERE id = 1'
+);
+
+let vapidKeys;
+
+if (savedKeys.rows.length === 0) {
+  vapidKeys = webpush.generateVAPIDKeys();
+
+  await pool.query(
+    `INSERT INTO push_vapid_keys
+     (id, public_key, private_key)
+     VALUES (1, $1, $2)`,
+    [vapidKeys.publicKey, vapidKeys.privateKey]
+  );
+} else {
+  vapidKeys = {
+    publicKey: savedKeys.rows[0].public_key,
+    privateKey: savedKeys.rows[0].private_key
+  };
+}
+
+webpush.setVapidDetails(
+  'https://jay-enterprises.in',
+  vapidKeys.publicKey,
+  vapidKeys.privateKey
+);
 }
 function requireAdmin(req, res, next) {
   if (!req.session.adminId) {
