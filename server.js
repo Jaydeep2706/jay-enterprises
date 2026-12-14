@@ -95,6 +95,11 @@ CREATE TABLE IF NOT EXISTS order_items (
   price NUMERIC(10,2) NOT NULL,
   quantity INTEGER NOT NULL,
   cost_price NUMERIC(10,2) DEFAULT 0
+  CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id SERIAL PRIMARY KEY,
+  subscription JSONB NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
 );
 `);
 await pool.query(`
