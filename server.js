@@ -336,7 +336,7 @@ app.post('/api/orders', async (req, res) => {
     return res.status(400).json({ error: 'कृपया सभी जरूरी जानकारी भरें' });
   }
 
-  const client = await pool.connect();
+ const client = await pool.connect();
 
   try {
     await client.query('BEGIN');
