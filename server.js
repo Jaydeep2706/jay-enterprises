@@ -345,6 +345,11 @@ app.post('/api/orders', async (req, res) => {
   );
 }
 await client.query('COMMIT');
+    const orderId = order.rows[0].id;
+
+sendPushToAdmins(orderId).catch(error => {
+  console.error('Push notification failed:', error);
+});
     res.status(201).json({
   message: 'ऑर्डर सफलतापूर्वक दर्ज हुआ',
   order_id: order.rows[0].id,
