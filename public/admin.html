@@ -801,6 +801,18 @@ async function checkLogin(){
     loadProducts();
     loadOrders();
     loadLowStock();
+    loadProducts();
+loadOrders();
+
+if (!window.orderPollingStarted) {
+  window.orderPollingStarted = true;
+
+  setInterval(() => {
+    loadOrders();
+  }, 20000);
+}
+
+loadLowStock();
   } catch(e) {}
 }
 async function uploadProductImage(file) {
