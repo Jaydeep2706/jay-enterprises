@@ -170,7 +170,27 @@ function requireAdmin(req, res, next) {
   }
   next();
 }
+app.get('/api/push/public-key', async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT public_key FROM push_vapid_keys WHERE id = 1'
+    );
 
+    if (!result.rows.length) {
+      return res.status(500).json({
+        error: 'Notification Key उपलब्ध नहीं है'
+      });
+    }
+
+    res.json({ publicKey: result.rows[0].public_key });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: 'Public Key नहीं मिली'
+    });
+  }
+});
 app.get('/health', async (req, res) => {
   try {
     await pool.query('SELECT 1');
