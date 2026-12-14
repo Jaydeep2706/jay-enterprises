@@ -228,6 +228,32 @@ app.post('/api/push/subscribe', requireAdmin, async (req, res) => {
     });
   }
 });
+async function sendPushToAdmins(orderId) {
+  const result = await pool.query(
+    'SELECT id, subscription FROM push_subscriptions'
+  );
+
+  for (const row of result.rows) {
+    try {
+      await webpush.sendNotification(
+        row.subscription,
+        JSON.stringify({
+          title: 'जय इंटरप्राइजेस',
+          body: `नया ऑर्डर आया है! ऑर्डर नंबर: ${orderId}`
+        })
+      );
+    } catch (error) {
+      console.error('Push notification error:', error.statusCode || error.message);
+
+      if (error.statusCode === 404 || error.statusCode === 410) {
+        await pool.query(
+          'DELETE FROM push_subscriptions WHERE id = $1',
+          [row.id]
+        );
+      }
+    }
+  }
+}
 app.get('/health', async (req, res) => {
   try {
     await pool.query('SELECT 1');
