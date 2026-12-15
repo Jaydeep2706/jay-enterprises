@@ -1098,5 +1098,69 @@ async function deleteProduct(id){
 }
 alert('Admin JavaScript चालू है');
 </script>
+  
+<script>
+async function enablePushNotifications() {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      alert('इस ब्राउज़र में Push Notification उपलब्ध नहीं है।');
+      return;
+    }
+
+    const permission = await Notification.requestPermission();
+
+    if (permission !== 'granted') {
+      alert('Notification की अनुमति नहीं मिली।');
+      return;
+    }
+
+    const registration = await navigator.serviceWorker.register('/sw.js');
+
+    const keyResponse = await fetch('/api/admin/push-public-key');
+    const keyData = await keyResponse.json();
+
+    if (!keyResponse.ok) {
+      throw new Error(keyData.error || 'Push key नहीं मिली');
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - base64String.length % 4) % 4);
+      const base64 = (base64String + padding)
+        .replace(/-/g, '+')
+        .replace(/_/g, '/');
+
+      const rawData = atob(base64);
+      return Uint8Array.from(rawData, char => char.charCodeAt(0));
+    }
+
+    let subscription = await registration.pushManager.getSubscription();
+
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+      });
+    }
+
+    const response = await fetch('/api/admin/push-subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(subscription)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Subscription सेव नहीं हुआ');
+    }
+
+    alert('Push Notification सफलतापूर्वक चालू हो गया!');
+  } catch (error) {
+    console.error(error);
+    alert('Notification चालू नहीं हुआ: ' + error.message);
+  }
+}
+</script>
+  
 </body>
 </html>
