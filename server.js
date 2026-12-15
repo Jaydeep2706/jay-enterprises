@@ -55,181 +55,24 @@ const loginLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false
 });
-
-async function initDatabase() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS admins (
-      id SERIAL PRIMARY KEY,
-      username TEXT UNIQUE NOT NULL,
-      password_hash TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS products (
-      id SERIAL PRIMARY KEY,
-      name TEXT NOT NULL,
-      name_en TEXT DEFAULT '',
-      price NUMERIC(10,2) NOT NULL,
-      category TEXT DEFAULT '',
-      image TEXT DEFAULT '',
-      active INTEGER DEFAULT 1,
-      created_at TIMESTAMPTZ DEFAULT NOW()
-        );
-
-    CREATE TABLE IF NOT EXISTS orders (
-      id SERIAL PRIMARY KEY,
-      customer_name TEXT NOT NULL,
-      phone TEXT NOT NULL,
-      address TEXT NOT NULL,
-      village TEXT DEFAULT '',
-      total NUMERIC(10,2) NOT NULL,
-      delivery_fee NUMERIC(10,2) NOT NULL,
-      status TEXT DEFAULT 'नया',
-      payment_method TEXT DEFAULT 'Cash on Delivery',
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
-CREATE TABLE IF NOT EXISTS order_items (
-  id SERIAL PRIMARY KEY,
-  order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE,
-  product_id INTEGER REFERENCES products(id),
-  product_name TEXT NOT NULL,
-  price NUMERIC(10,2) NOT NULL,
-  quantity INTEGER NOT NULL,
-  cost_price NUMERIC(10,2) DEFAULT 0
-);
-
-CREATE TABLE IF NOT EXISTS push_subscriptions (
-  id SERIAL PRIMARY KEY,
-  subscription JSONB NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS push_vapid_keys (
-  id INTEGER PRIMARY KEY,
-  public_key TEXT NOT NULL,
-  private_key TEXT NOT NULL
-);
-    `);
-
-  await pool.query(`
-await pool.query(`
-  ALTER TABLE products
-  ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0
-`);
-
-await pool.query(`
-  ALTER TABLE products
-  ADD COLUMN IF NOT EXISTS cost_price NUMERIC(10,2) DEFAULT 0
-`);
-
-await pool.query(`
-  ALTER TABLE order_items
-  ADD COLUMN IF NOT EXISTS cost_price NUMERIC(10,2) DEFAULT 0
-`);
-
-await pool.query(`
-  ALTER TABLE orders
-  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()
-`);
-const hash = await bcrypt.hash(process.env.ADMIN_PASSWORD, 12);
-
-await pool.query(
-  `INSERT INTO admins (username, password_hash)
-   VALUES ($1, $2)
-   ON CONFLICT (username)
-   DO UPDATE SET password_hash = EXCLUDED.password_hash`,
-  [process.env.ADMIN_USERNAME, hash]
-);
 const savedKeys = await pool.query(
-  'SELECT public_key, private_key FROM push_vapid_keys WHERE id = 1'
+'SELECT public_key, private_key FROM push_vapid_keys WHERE id = 1'
 );
 let vapidKeys;
-
 if (savedKeys.rows.length === 0) {
-  vapidKeys = webpush.generateVAPIDKeys();
-
-  await pool.query(
-    `INSERT INTO push_vapid_keys
-     (id, public_key, private_key)
-     VALUES (1, $1, $2)`,
-    [vapidKeys.publicKey, vapidKeys.privateKey]
-  );
-} else {
-  vapidKeys = {
-    publicKey: savedKeys.rows[0].public_key,
-    privateKey: savedKeys.rows[0].private_key
-  };
-}
-
+vapidKeys = webpush.generateVAPIDKeys();
+await pool.query(
+INSERT INTO push_vapid_keys      (id, public_key, private_key)      VALUES (1, $1, $2),
+[vapidKeys.publicKey, vapidKeys.privateKey]
+);
+} else 
 webpush.setVapidDetails(
-  'https://jay-enterprises.in',
-  vapidKeys.publicKey,
-  vapidKeys.privateKey
+'https://jay-enterprises.in',
+vapidKeys.publicKey,
+vapidKeys.privateKey
 );
 }
-function requireAdmin(req, res, next) {
-  if (!req.session.adminId) {
-    return res.status(401).json({ error: 'कृपया पहले लॉगिन करें' });
-  }
-  next();
-}
-app.get('/api/push/public-key', async (req, res) => {
-  try {
-    const result = await pool.query(
-      'SELECT public_key FROM push_vapid_keys WHERE id = 1'
-    );
 
-    if (!result.rows.length) {
-      return res.status(500).json({
-        error: 'Notification Key उपलब्ध नहीं है'
-      });
-    }
-
-    res.json({ publicKey: result.rows[0].public_key });
-
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      error: 'Public Key नहीं मिली'
-    });
-  }
-});
-app.post('/api/push/subscribe', requireAdmin, async (req, res) => {
-  try {
-    const subscription = req.body;
-
-    if (
-      !subscription ||
-      !subscription.endpoint ||
-      !subscription.keys ||
-      !subscription.keys.p256dh ||
-      !subscription.keys.auth
-    ) {
-      return res.status(400).json({
-        error: 'गलत Subscription'
-      });
-    }
-
-    await pool.query(
-      `DELETE FROM push_subscriptions
-       WHERE subscription->>'endpoint' = $1`,
-      [subscription.endpoint]
-    );
-
-    await pool.query(
-      `INSERT INTO push_subscriptions (subscription)
-       VALUES ($1)`,
-      [JSON.stringify(subscription)]
-    );
-
-    res.json({ message: 'मोबाइल Notification चालू हो गया' });
-
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      error: 'Subscription सेव नहीं हुई'
-    });
-  }
-});
 async function sendPushToAdmins(orderId) {
   const result = await pool.query(
     'SELECT id, subscription FROM push_subscriptions'
