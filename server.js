@@ -108,7 +108,9 @@ CREATE TABLE IF NOT EXISTS push_vapid_keys (
   public_key TEXT NOT NULL,
   private_key TEXT NOT NULL
 );
-  
+    `);
+
+  await pool.query(`
 await pool.query(`
   ALTER TABLE products
   ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0
