@@ -161,7 +161,7 @@ CREATE TABLE IF NOT EXISTS push_vapid_keys (
       private_key TEXT NOT NULL
     );
 `);
-`);
+
 await pool.query(`
 ALTER TABLE products
 
