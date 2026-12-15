@@ -942,6 +942,44 @@ app.delete('/api/admin/products/:id', requireAdmin, async (req, res) => {
     res.status(500).json({ error: 'सामान हटाया नहीं जा सका' });
   }
 });
+
+app.get('/api/admin/push-public-key', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT public_key FROM push_vapid_keys WHERE id = 1'
+    );
+
+    if (!result.rows.length) {
+      return res.status(500).json({ error: 'Push key नहीं मिली' });
+    }
+
+    res.json({ publicKey: result.rows[0].public_key });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Push key नहीं मिली' });
+  }
+});
+
+app.post('/api/admin/push-subscribe', requireAdmin, async (req, res) => {
+  const subscription = req.body;
+
+  if (!subscription || !subscription.endpoint || !subscription.keys) {
+    return res.status(400).json({ error: 'गलत subscription' });
+  }
+
+  try {
+    await pool.query(
+      'INSERT INTO push_subscriptions (subscription) VALUES ($1)',
+      [JSON.stringify(subscription)]
+    );
+
+    res.json({ message: 'Push notification चालू हो गया' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Subscription सेव नहीं हुआ' });
+  }
+});
+
 app.get('/api/test', (req, res) => {
   res.json({ message: 'API सही चल रही है' });
 });
