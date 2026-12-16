@@ -6,155 +6,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>जय इंटरप्राइजेस एडमिन</title>
 <style>
-:root{
-  --navy:#102a43;
-  --navy2:#173f63;
-  --blue:#2563a6;
-  --green:#087f5b;
-  --green-dark:#066449;
-  --bg:#eef3f8;
-  --card:#ffffff;
-  --text:#243447;
-  --muted:#62758a;
-  --line:#dbe4ee;
-  --shadow:0 5px 18px rgba(16,42,67,.08);
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  font-family:Arial,"Noto Sans Devanagari",sans-serif;
-  background:var(--bg);
-  color:var(--text);
-  margin:0;
-  padding:14px;
-  line-height:1.55;
-}
-#login{
-  max-width:430px;
-  margin:7vh auto;
-  padding:28px 22px;
-  border:1px solid var(--line);
-  border-radius:20px;
-  box-shadow:var(--shadow);
-}
-#dashboard{display:none;max-width:1100px;margin:0 auto}
-.box{
-  background:var(--card);
-  padding:20px;
-  margin:14px auto;
-  border:1px solid var(--line);
-  border-radius:16px;
-  max-width:100%;
-  box-shadow:var(--shadow);
-}
-#dashboard > .box:first-child{
-  background:linear-gradient(135deg,var(--navy),var(--navy2));
-  color:#fff;
-  border:0;
-  text-align:center;
-  padding:22px 18px;
-}
-.brand-logo{
-  width:94px;
-  height:94px;
-  object-fit:contain;
-  display:block;
-  margin:0 auto 10px;
-  padding:5px;
-  background:#fff;
-  border-radius:50%;
-  box-shadow:0 3px 12px rgba(0,0,0,.16);
-}
-h2{color:var(--navy);text-align:center;margin:8px 0 14px}
-#dashboard > .box:first-child h2{color:#fff;font-size:25px}
-h3{color:var(--navy2);margin:8px 0 14px}
-h4{color:var(--muted);margin:14px 0 5px}
-#dashboard > .box:first-child button{
-  width:auto;
-  min-width:130px;
-  margin:5px;
-  background:#fff;
-  color:var(--navy);
-  border:1px solid rgba(255,255,255,.35);
-}
-#dashboard > .box:first-child button:hover{background:#e7f0fa}
-input,button,select{
-  box-sizing:border-box;
-  width:100%;
-  padding:12px 13px;
-  margin:7px 0;
-  font-size:16px;
-  border-radius:9px;
-}
-input,select{
-  border:1px solid #cbd7e3;
-  background:#fff;
-  color:var(--text);
-  outline:none;
-}
-input:focus,select:focus{
-  border-color:var(--blue);
-  box-shadow:0 0 0 3px rgba(37,99,166,.12);
-}
-button{
-  background:var(--green);
-  color:white;
-  border:0;
-  border-radius:9px;
-  font-weight:700;
-  cursor:pointer;
-  transition:background .18s ease,transform .18s ease;
-}
-button:hover{background:var(--green-dark)}
-button:active{transform:scale(.99)}
-button:disabled{opacity:.6;cursor:not-allowed}
-#login button{background:var(--green)}
-#message{white-space:pre-wrap;text-align:center;color:#b42318}
-#status{color:var(--blue);font-weight:600}
-#newOrderNotice{
-  background:#e8f7ef;
-  color:#087443!important;
-  padding:9px 12px;
-  border-radius:8px;
-}
-.item{
-  border:1px solid var(--line);
-  border-radius:12px;
-  padding:14px;
-  margin:10px 0;
-  background:#fbfdff;
-  overflow-wrap:anywhere;
-}
-.item img{background:#fff;border:1px solid var(--line);padding:5px}
-.item button{margin-top:8px}
-.item select{margin-top:8px}
-canvas{display:block;max-width:100%;margin:10px 0}
-hr{border:0;border-top:1px solid var(--line);margin:18px 0}
-label{display:block;font-weight:700;color:var(--muted);margin-top:8px}
-#profitProductSummary .item{
-  background:#edf8f2;
-  border-color:#ccebd9;
-}
-.inventoryPanel,.ordersPanel{max-width:100%}
-@media(min-width:760px){
-  body{padding:24px}
-  #dashboard > .box:first-child{position:relative}
-  #dashboard > .box:first-child button{min-width:145px}
-}
-@media(max-width:480px){
-  body{padding:8px}
-  .box{padding:14px;margin:9px auto;border-radius:13px}
-  #login{margin:4vh auto;padding:22px 16px}
-  .brand-logo{width:82px;height:82px}
-  #dashboard > .box:first-child{padding:18px 12px}
-  #dashboard > .box:first-child button{width:calc(50% - 14px);min-width:0;font-size:14px;padding:11px 7px}
-  input,button,select{font-size:15px}
-}
+body{font-family:Arial;background:#f1f4f6;margin:0;padding:15px}
+.box{background:white;padding:18px;margin:12px auto;border-radius:10px;max-width:600px}
+h2{color:#075e54;text-align:center}
+input,button,select{box-sizing:border-box;width:100%;padding:12px;margin:7px 0;font-size:16px}
+button{background:#075e54;color:white;border:0;border-radius:6px}
+#dashboard{display:none}
+.item{border-bottom:1px solid #ddd;padding:10px}
+#message{white-space:pre-wrap;text-align:center}
 </style>
 </head>
 <body>
 <div class="box" id="login">
-<img src="/jay-enterprises-logo.png" class="brand-logo" alt="जय इंटरप्राइजेस लोगो">
 <h2>जय इंटरप्राइजेस</h2>
 <h3>एडमिन लॉगिन</h3>
 <form id="loginForm">
@@ -166,7 +29,6 @@ label{display:block;font-weight:700;color:var(--muted);margin-top:8px}
 </div>
 <div id="dashboard">
 <div class="box">
-<img src="/jay-enterprises-logo.png" class="brand-logo" alt="जय इंटरप्राइजेस लोगो">
 <h2>एडमिन डैशबोर्ड</h2>
 <button type="button" onclick="showPanel('reportPanel')">📊 रिपोर्ट</button>
 
@@ -310,7 +172,7 @@ label{display:block;font-weight:700;color:var(--muted);margin-top:8px}
   <button onclick="loadStats()">रिपोर्ट अपडेट करें</button>
   </div>
 
-<div class="box" id="reportPanel">
+<div class="box inventoryPanel" id="addProductPanel">
 <h3>नया सामान जोड़ें</h3>
 <input id="pname" placeholder="सामान का नाम हिंदी में">
 <input id="pnameen" placeholder="Product name in English">
@@ -326,7 +188,7 @@ label{display:block;font-weight:700;color:var(--muted);margin-top:8px}
   <h3>कम स्टॉक की चेतावनी</h3>
   <div id="lowStock"></div>
 </div>
-<div class="box">
+<div class="box inventoryPanel">
 <h3>सामान की सूची</h3>
 <div id="products"></div>
 </div>
@@ -340,7 +202,6 @@ label{display:block;font-weight:700;color:var(--muted);margin-top:8px}
    alert('JavaScript चालू है');
 const $ = id => document.getElementById(id);
 function showPanel(panel) {
-  alert('बटन काम कर रहा है: ' + panel);
   document.getElementById('reportPanel').style.display = 'none';
 
   document.querySelectorAll('.inventoryPanel').forEach(el => {
@@ -397,10 +258,8 @@ async function api(url, options={}) {
 
   return data;
 }
-alert('Login Form मिला');
 $('loginForm').addEventListener('submit', async e=>{
   e.preventDefault();
-  alert('लॉगिन बटन दबाया गया');
   $('loginBtn').disabled=true;
   $('message').textContent='लॉगिन हो रहा है...';
   try {
@@ -717,4 +576,126 @@ $('readyOrders').textContent = stats.ready_orders;
 $('onTheWayOrders').textContent = stats.on_the_way_orders;
 $('deliveredOrders').textContent = stats.delivered_orders;
 $('cancelledOrders').textContent = stats.cancelled_orders;
-    $
+    $('totalOrders').textContent = stats.total_orders;
+    $('totalSales').textContent =
+      '₹' + Number(stats.total_sales).toFixed(2);
+
+  } catch(e) {
+    $('status').textContent = e.message;
+  }
+}
+
+async function loadProducts(){
+  try {
+    const data = await api('/api/admin/products');
+    $('products').innerHTML = data.map(p => `
+    
+  <div class="item">
+  ${p.image
+  ? `<img src="${escapeHtml(p.image)}"
+       alt="${escapeHtml(p.name)}"
+       style="width:100px;height:100px;object-fit:contain;border-radius:8px;"><br>`
+  : '📷 फोटो उपलब्ध नहीं है<br>'
+}
+    <b>${escapeHtml(p.name || 'नाम खाली है')}</b><br>
+सामान ID: ${p.id}<br>
+    खरीद कीमत: ₹${Number(p.cost_price) || 0}<br>
+    बिक्री कीमत: ₹${Number(p.price) || 0}<br>
+    प्रति नग मुनाफा: ₹${(Number(p.price) - Number(p.cost_price)).toFixed(2)}<br>
+    उपलब्ध स्टॉक: ${Number(p.stock) || 0} नग<br>
+
+    <input type="number" id="stock-${p.id}"
+      min="0" value="${Number(p.stock) || 0}">
+
+    <button onclick="updateStock(${p.id})">
+      स्टॉक अपडेट करें
+    </button>
+
+    <button onclick="editProduct(${p.id}, ${Number(p.cost_price) || 0})">
+      Edit करें
+    </button>
+    <input type="file"
+  accept="image/*"
+  onchange="changeProductPhoto(${p.id}, this)"
+  style="width:100%; margin-top:8px;">
+<button onclick="toggleProductActive(${p.id}, ${p.active == 1 ? 1 : 0})">
+  ${p.active == 1 ? 'सामान बंद करें' : 'सामान चालू करें'}
+</button>
+    
+  </div>
+`).join('') || 'अभी कोई सामान नहीं है';
+    await loadLowStock();
+  } catch(e) {
+    $('status').textContent = e.message;
+  }
+}
+  async function loadLowStock(){
+  try {
+    const data = await api('/api/admin/products');
+
+    const lowItems = data.filter(p => Number(p.stock) <= 5);
+
+    $('lowStock').innerHTML = lowItems.length
+      ? lowItems.map(p => `
+          <p style="color:red;">
+            ⚠️ ${escapeHtml(p.name)} — केवल ${Number(p.stock)} नग बचे हैं
+          </p>
+        `).join('')
+      : 'सभी सामान का स्टॉक पर्याप्त है';
+
+  } catch(e) {
+    $('lowStock').textContent = e.message;
+  }
+  }
+  let knownNewOrderIds = null;
+let orderAudioContext = null;
+
+function enableOrderSound() {
+  const AudioContextClass =
+    window.AudioContext || window.webkitAudioContext;
+
+  if (!AudioContextClass) {
+    $('soundStatus').textContent = 'आवाज़ उपलब्ध नहीं है';
+    return;
+  }
+
+  if (!orderAudioContext) {
+    orderAudioContext = new AudioContextClass();
+  }
+
+  orderAudioContext.resume();
+  $('soundStatus').textContent = 'आवाज़ चालू है';
+}
+
+function playOrderBeep() {
+  if (!orderAudioContext) return;
+
+  const oscillator = orderAudioContext.createOscillator();
+  const gain = orderAudioContext.createGain();
+
+  oscillator.connect(gain);
+  gain.connect(orderAudioContext.destination);
+
+  oscillator.frequency.value = 880;
+  gain.gain.value = 0.15;
+
+  oscillator.start();
+  oscillator.stop(orderAudioContext.currentTime + 0.4);
+}
+  function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding)
+    .replace(/-/g, '+')
+    .replace(/_/g, '/');
+
+  const rawData = atob(base64);
+  return Uint8Array.from(
+    [...rawData].map(char => char.charCodeAt(0))
+  );
+}
+
+async function enablePushNotifications() {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      alert('इस ब्राउज़र में Push Notification उपलब्ध नहीं है।');
+      
