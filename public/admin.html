@@ -172,7 +172,7 @@ button{background:#075e54;color:white;border:0;border-radius:6px}
   <button onclick="loadStats()">रिपोर्ट अपडेट करें</button>
   </div>
 
-<div class="box inventoryPanel" id="addProductPanel">
+<div class="box" id="addProductPanel">
 <h3>नया सामान जोड़ें</h3>
 <input id="pname" placeholder="सामान का नाम हिंदी में">
 <input id="pnameen" placeholder="Product name in English">
@@ -188,7 +188,7 @@ button{background:#075e54;color:white;border:0;border-radius:6px}
   <h3>कम स्टॉक की चेतावनी</h3>
   <div id="lowStock"></div>
 </div>
-<div class="box inventoryPanel">
+<div class="box">
 <h3>सामान की सूची</h3>
 <div id="products"></div>
 </div>
@@ -698,4 +698,7 @@ async function enablePushNotifications() {
   try {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
       alert('इस ब्राउज़र में Push Notification उपलब्ध नहीं है।');
-      
+      return;
+    }
+
+    const permi
