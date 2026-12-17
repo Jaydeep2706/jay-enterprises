@@ -289,42 +289,47 @@ if (!allowedPaymentMethods.includes(payment_method)) {
 
     const deliveryFee = total > 500 ? 0 : 10;
 
+    
     const order = await client.query(
       `INSERT INTO orders
- (customer_name, phone, address, village, total, delivery_fee, payment_method)
- VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-[
-  customer_name,
-  phone,
-  address,
-  village || '',
-  total,
-  deliveryFee,
-  payment_method
-);
-  await client.query(
-  for (const item of verifiedItems) {
-      `INSERT INTO order_items
-     (order_id, product_id, product_name, price, quantity, cost_price)
-     VALUES ($1, $2, $3, $4, $5, $6)`,
-    [
-      order.rows[0].id,
-      item.id,
-      item.name,
-      item.price,
-      item.quantity,
-      item.cost_price || 0
-    ]
-  );
+       (customer_name, phone, address, village, total, delivery_fee, payment_method)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+      [
+        customer_name,
+        phone,
+        address,
+        village || '',
+        total,
+        deliveryFee,
+        payment_method
+      ]
+    );
 
-  await client.query(
-    `UPDATE products
-     SET stock = stock - $1
-     WHERE id = $2`,
-    [item.quantity, item.id]
-  );
-}
-await client.query('COMMIT');
+    for (const item of verifiedItems) {
+      await client.query(
+        `INSERT INTO order_items
+         (order_id, product_id, product_name, price, quantity, cost_price)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [
+          order.rows[0].id,
+          item.id,
+          item.name,
+          item.price,
+          item.quantity,
+          item.cost_price || 0
+        ]
+      );
+
+      await client.query(
+        `UPDATE products
+         SET stock = stock - $1
+         WHERE id = $2`,
+        [item.quantity, item.id]
+      );
+    }
+
+    await client.query('COMMIT');
+
     const orderId = order.rows[0].id;
 
 sendPushToAdmins(orderId).catch(error => {
