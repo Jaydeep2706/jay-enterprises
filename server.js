@@ -233,7 +233,22 @@ app.get('/api/products', async (req, res) => {
 });
 
 app.post('/api/orders', async (req, res) => {
-  const { customer_name, phone, address, village, items } = req.body;
+  const {
+  customer_name,
+  phone,
+  address,
+  village,
+  items,
+  payment_method = 'Cash on Delivery'
+} = req.body;
+
+const allowedPaymentMethods = ['Cash on Delivery', 'UPI on Delivery'];
+
+if (!allowedPaymentMethods.includes(payment_method)) {
+  return res.status(400).json({
+    error: 'कृपया नकद या डिलीवरी पर UPI भुगतान चुनें'
+  });
+}
 
   if (!customer_name || !phone || !address || !Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ error: 'कृपया सभी जरूरी जानकारी भरें' });
@@ -276,11 +291,17 @@ app.post('/api/orders', async (req, res) => {
 
     const order = await client.query(
       `INSERT INTO orders
-       (customer_name, phone, address, village, total, delivery_fee)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-      [customer_name, phone, address, village || '', total, deliveryFee]
-    );
-      for (const item of verifiedItems) {
+ (customer_name, phone, address, village, total, delivery_fee, payment_method)
+ VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+[
+  customer_name,
+  phone,
+  address,
+  village || '',
+  total,
+  deliveryFee,
+  payment_method
+]
   await client.query(
     `INSERT INTO order_items
      (order_id, product_id, product_name, price, quantity, cost_price)
