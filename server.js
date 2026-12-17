@@ -110,7 +110,10 @@ async function initDatabase() {
       private_key TEXT NOT NULL
     );
   `);
-
+  await pool.query(`
+    ALTER TABLE orders
+    ADD COLUMN IF NOT EXISTS payment_method TEXT DEFAULT 'Cash on Delivery'
+  `);
   await pool.query(`
     ALTER TABLE products
     ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0
