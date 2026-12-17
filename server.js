@@ -301,9 +301,10 @@ if (!allowedPaymentMethods.includes(payment_method)) {
   total,
   deliveryFee,
   payment_method
-]
+);
   await client.query(
-    `INSERT INTO order_items
+  for (const item of verifiedItems) {
+      `INSERT INTO order_items
      (order_id, product_id, product_name, price, quantity, cost_price)
      VALUES ($1, $2, $3, $4, $5, $6)`,
     [
