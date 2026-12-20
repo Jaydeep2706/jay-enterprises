@@ -3,452 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07377d">
 <title>जय इंटरप्राइजेस | ऑनलाइन दुकान</title>
-
 <style>
-:root{--navy:#06377e;--navy-dark:#041f4d;--gold:#f5b51b;--blue:#0866e8;--green:#08b51c}
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f4f7fd;color:#17243a}
-.shop-header{width:100%;min-height:112px;display:flex;align-items:center;gap:15px;padding:12px 5%;color:#fff;background:linear-gradient(110deg,#073b87,#041f4d);border-bottom:7px solid var(--gold);box-shadow:0 4px 14px #0002}
-.shop-logo{width:92px;height:92px;object-fit:contain;background:#fff;border:3px solid var(--gold);border-radius:50%;padding:4px;flex:none}
-.header-copy{min-width:0}
-.shop-header h1{margin:0;color:#fff;font-size:clamp(24px,4vw,36px);font-weight:800}
-.shop-header .tagline{margin:4px 0;color:#fff;font-weight:bold;font-size:clamp(15px,2.5vw,20px)}
-.shop-header p{margin:4px 0;font-size:13px;color:#e8efff}
-.header-actions{margin-left:auto;font-size:30px;white-space:nowrap}
-.hero{margin:15px auto 14px;max-width:1120px;min-height:215px;padding:25px 24px;border-radius:20px;overflow:hidden;position:relative;background:linear-gradient(110deg,#e9f8ff 0%,#c8eaff 55%,#9bd7f4 100%);border:1px solid #b8d7f4;box-shadow:0 4px 14px #153b7018}
-.hero:after{content:"🛵";position:absolute;right:5%;bottom:8px;font-size:clamp(85px,14vw,150px);filter:drop-shadow(0 6px 3px #0002)}
-.hero h2{margin:0 0 8px;color:#082f70;border:0;padding:0;font-size:clamp(27px,4vw,42px);max-width:70%}
-.hero .hero-red{color:#e32626;font-size:clamp(19px,3vw,28px);font-weight:800;margin:5px 0}
-.hero .hero-pill{display:inline-block;background:#e51f25;color:#fff;border-radius:30px;padding:8px 16px;font-weight:bold;margin:8px 0}
-.hero .hero-time{font-size:20px;font-weight:bold;color:#111;margin:7px 0}
-main{max-width:1120px;margin:auto;padding:10px 15px 24px}
-h2{color:var(--navy);border-left:4px solid var(--gold);padding-left:9px}
-#search{width:100%;padding:15px;border:1px solid #b8c9e4;border-radius:13px;font-size:16px;margin:10px 0 14px;box-shadow:0 2px 8px #0000000d;background:#fff}
-#categories{display:flex;gap:9px;overflow-x:auto;padding:5px 2px 14px;margin:4px 0 10px;scrollbar-width:thin}
-.category-chip{flex:0 0 112px;background:#fff;border:1px solid #dce4f1;border-radius:13px;padding:10px 5px;text-align:center;box-shadow:0 2px 8px #0000000d;color:#102d62;font-weight:bold;cursor:pointer;min-height:94px}
-.category-chip .cat-icon{display:block;font-size:30px;margin-bottom:5px}
-.category-chip.active{border:2px solid var(--gold);background:#fff9e8}
-#products{display:block!important;width:100%;min-width:0}
-.product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:10px 0;width:100%}
-.product,.product-card{background:#fff;border:1px solid #e1e7f0;border-bottom:3px solid var(--gold);border-radius:14px;overflow:hidden;box-shadow:0 3px 10px #0000000d;text-align:center;padding:0;min-width:0}
-.product-photo{width:100%;height:145px;background:#f6f8fc;display:flex;align-items:center;justify-content:center}
-.product-photo img,.product img{width:100%;height:100%;object-fit:contain}
-.no-photo{font-size:48px}
-.product-details{padding:10px}
-.product-details h3,.product h3{font-size:16px;margin:3px 0;color:#142b50}
-.product-english{font-size:12px;color:#777;margin:4px 0}
-.product-details .price,.price{font-size:19px;font-weight:bold;color:var(--navy);margin:7px 0}
-.product-stock{font-size:12px;color:#555;margin:5px 0}
-button,.add-cart-btn{background:linear-gradient(135deg,#0866e8,#07377d);color:white;border:0;padding:11px 14px;border-radius:9px;cursor:pointer;font-weight:bold}
-.product button,.add-cart-btn{width:100%}
-button:disabled{opacity:.55;cursor:not-allowed}
-.panel{background:#fff;padding:15px;border-radius:14px;margin-top:18px;border:1px solid #e0e7f1;border-top:4px solid var(--gold);box-shadow:0 3px 10px #0000000d}
-input,textarea{max-width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
-.panel input,.panel textarea{width:100%}
-.cart-item{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eee}
-.total{font-weight:bold;font-size:18px;margin-top:12px;color:var(--navy)}
-#message{color:#b00020}
-.whatsapp-cta{display:block;width:94%;max-width:700px;margin:20px auto 5px;padding:18px;background:linear-gradient(135deg,#08bd22,#078d19);font-size:clamp(20px,4vw,30px);border-radius:45px;box-shadow:0 4px 12px #008c2633}
-footer{text-align:center;padding:20px;color:#667085}
-.payment-choice input{width:auto!important}
-@media(min-width:700px){.product-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:600px){
- .shop-header{gap:10px;padding:10px 12px;min-height:92px}
- .shop-logo{width:76px;height:76px}
- .shop-header h1{font-size:22px}
- .shop-header p{font-size:11px}
- .header-actions{font-size:23px}
- .hero{margin:12px 10px;padding:18px 14px;min-height:175px}
- .hero h2{font-size:25px;max-width:78%}
- .hero .hero-red{font-size:17px;max-width:75%}
- .hero:after{right:1%;font-size:78px}
- .hero .hero-pill{font-size:12px;padding:7px 10px}
- .hero .hero-time{font-size:16px}
- main{padding:8px 10px 20px}
- .category-chip{flex-basis:105px;font-size:12px;min-height:84px;padding:8px 3px}
- .category-chip .cat-icon{font-size:26px}
- .product-photo{height:120px}
- .product-details{padding:8px}
- .product-details h3{font-size:14px}
- .product-details .price{font-size:17px}
- .add-cart-btn{font-size:12px;padding:9px 4px}
-}
-</style>
-
-</head>
-<body>
-<header class="shop-header">
-  <img src="/jay-enterprises-logo.png" alt="जय इंटरप्राइजेस लोगो" class="shop-logo">
-  <div class="header-copy"><h1>जय इंटरप्राइजेस</h1><p class="tagline">सभी के लिए, हर समय</p><p>📍 शिव मंदिर के पास, बंडोल, सिवनी</p></div>
-  <div class="header-actions"><button class="header-icon" type="button" onclick="document.getElementById('cartPanel').scrollIntoView({behavior:'smooth'})" aria-label="कार्ट">🛒<span class="cart-count" id="cartCount">0</span></button><button class="header-icon" type="button" onclick="document.getElementById('categories').scrollIntoView({behavior:'smooth'})" aria-label="कैटेगरी">☰</button></div>
-</header>
-
-<section class="hero"><h2>घर बैठे सामान मंगाएँ</h2><p class="hero-red">तेज़ डिलीवरी, भरोसेमंद सेवा</p><span class="hero-pill">बंडोल एवं आसपास के गाँवों में</span><p class="hero-time">◷ &nbsp; 8 AM – 9 PM</p></section>
-<main>
-<h2>हमारे सामान</h2>
-<div id="search-row"><input id="search" type="search" placeholder="🔍 सामान खोजें... (हिंदी या English में)" oninput="searchProducts(this.value)"><button id="search-button" type="button" onclick="searchProducts(document.getElementById('search').value)">खोजें</button></div>
-<div class="category-heading"><h3>कैटेगरी के अनुसार खरीदें</h3><span>सभी कैटेगरी देखने के लिए स्लाइड करें</span></div><div id="categories"></div>
-<div id="products" class="products">सामान लोड हो रहा है...</div>
-
-<section class="panel" id="cartPanel">
-<h2>आपकी खरीदारी की टोकरी</h2>
-<div id="cart">अभी कोई सामान नहीं जोड़ा गया है।</div>
-<div id="bill" class="total"></div>
-</section>
-<section class="panel">
-<h2>📦 अपना ऑर्डर ट्रैक करें</h2>
-
-<input id="trackOrderId" type="number" placeholder="ऑर्डर नंबर भरें">
-
-<input id="trackPhone" type="tel" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
-
-<button type="button" onclick="trackOrder()">ऑर्डर की स्थिति देखें</button>
-
-<div id="trackResult"></div>
-</section>
-<section class="panel">
-<h2>ऑर्डर की जानकारी</h2>
-<form id="orderForm">
-<input id="customer" placeholder="आपका नाम" required>
-<input id="phone" type="tel" placeholder="मोबाइल नंबर" required>
-<textarea id="address" placeholder="पूरा पता" required></textarea>
-<input id="village" placeholder="गाँव / मोहल्ला" required>
-<div class="payment-choice" style="margin:12px 0;padding:12px;border:1px solid #ddd;border-radius:8px">
-  <b>भुगतान का तरीका (सामान मिलने पर)</b>
-  <label style="display:block;margin:10px 0">
-    <input type="radio" name="payment_method" value="Cash on Delivery" checked style="width:auto;margin-right:8px">
-    नकद भुगतान (Cash)
-  </label>
-  <label style="display:block;margin:10px 0">
-    <input type="radio" name="payment_method" value="UPI on Delivery" style="width:auto;margin-right:8px">
-    UPI भुगतान (डिलीवरी के समय)
-  </label>
-  <small>UPI चुनने पर सामान मिलने के समय UPI ऐप से भुगतान करें। UPI ID: <b>9827025021-7@ybl</b></small>
-</div>
-<button type="submit">ऑर्डर WhatsApp पर भेजें</button>
-</form>
-<p id="message"></p>
-</section>
-</main>
-<button class="whatsapp-cta" type="button" onclick="document.getElementById('orderForm').scrollIntoView({behavior:'smooth'})">☏ &nbsp; WhatsApp से ऑर्डर करें</button>
-<footer>जय इंटरप्राइजेस | धन्यवाद 🙏</footer>
-
-<script>
-let products=[];
-let cart={};
-let searchText='';
-let selectedCategory='';
-
-function safe(value){
-return String(value??'').replace(/[&<>"']/g,c=>({
-'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-}[c]));
-}
-
-async function loadProducts(){
-try{
-const response=await fetch('/api/products');
-if(!response.ok)throw new Error('लोड नहीं हुआ');
-products=await response.json();
-showProducts();
-}catch(e){
-document.getElementById('products').textContent='सामान लोड नहीं हो सका। कृपया बाद में प्रयास करें।';
-}
-}
-
-function searchProducts(value){
-searchText=value.toLowerCase().trim();
-selectedCategory='';
-showProducts();
-}
-
-function productCategory(p){
-  const t=[p.name,p.name_en,p.category].map(x=>String(x||'').toLowerCase()).join(' ');
-  if(/लुभान|धूप|धुप|अगरबत्ती|agarbatti|कुमकुम|सिंदूर|सिन्दूर|जनेऊ|पूजा|रोली|कपूर|माचिस|दीया|बत्ती/.test(t)) return 'पूजा सामग्री';
-  if(/बिस्कुट|नमकीन|चिप्स|कुरकुरे|नाश्ता|snack|चॉकलेट|टॉफी|toffee|मैगी|नूडल/.test(t)) return 'नाश्ता';
-  if(/साबुन|शैम्पू|तेल|क्रीम|पाउडर|फेसवॉश|कॉस्मेटिक|beauty|सौंदर्य|कंघी|ब्रश/.test(t)) return 'सौंदर्य प्रसाधन';
-  if(/बर्तन|कटोरी|थाली|चम्मच|कुकर|डिब्बा|रसोई|किचन|kitchen/.test(t)) return 'रसोई सामान';
-  if(/झाड़ू|पोछा|बाल्टी|मग|कपड़ा धोने|सफाई|क्लीनर|clean|घरेलू/.test(t)) return 'घरेलू सामान';
-  if(/नारियल|आटा|चावल|दाल|नमक|चीनी|तेल|मसाला|हल्दी|मिर्च|आलू|प्याज|किराना|grocery/.test(t)) return 'किराना';
-  if(/पेन|कॉपी|पेंसिल|रबर|स्टेशनरी|notebook|pen/.test(t)) return 'स्टेशनरी';
-  return 'अन्य सामान';
-}
-function renderCategories(){
-  const box=document.getElementById('categories');
-  if(!box)return;
-  const order=['किराना','नाश्ता','सौंदर्य प्रसाधन','पूजा सामग्री','घरेलू सामान','रसोई सामान','स्टेशनरी','अन्य सामान'];
-  const present=order;
-  const icons={'किराना':'🧺','नाश्ता':'🍪','सौंदर्य प्रसाधन':'🧴','पूजा सामग्री':'🪔','घरेलू सामान':'🏠','रसोई सामान':'🍽️','स्टेशनरी':'📚','अन्य सामान':'🛍️'};
-  box.innerHTML=[
-    `<button type="button" class="category-chip ${selectedCategory===''?'active':''}" onclick="selectCategory('')"><span class="cat-icon">🛍️</span>सभी सामान</button>`,
-    ...present.map(cat=>`<button type="button" class="category-chip ${selectedCategory===cat?'active':''}" onclick="selectCategory('${cat}')"><span class="cat-icon">${icons[cat]}</span>${cat}</button>`)
-  ].join('');
-}
-function selectCategory(category){selectedCategory=category;showProducts();document.getElementById('products').scrollIntoView({behavior:'smooth',block:'start'});}
-
-function showProducts(){
-  const area = document.getElementById('products');
-  renderCategories();
-
-  const filtered = products.filter(p =>
-    String(p.name || '').toLowerCase().includes(searchText) ||
-    String(p.name_en || '').toLowerCase().includes(searchText) ||
-    String(p.category || '').toLowerCase().includes(searchText)
-  ).filter(p => !selectedCategory || productCategory(p) === selectedCategory);
-
-  if(filtered.length === 0){
-    area.textContent = searchText ? 'आपकी खोज से मिलता-जुलता सामान नहीं मिला।' : (selectedCategory ? 'इस कैटेगरी में सामान जल्द उपलब्ध होगा।' : 'अभी कोई सामान उपलब्ध नहीं है।');
-    return;
-  }
-
-  area.innerHTML = `
-    <div class="product-grid">
-      ${filtered.map(p => `
-        <div class="product product-card">
-          <div class="product-photo">
-            ${p.image
-              ? `<img src="${safe(p.image)}" alt="${safe(p.name)}" loading="lazy">`
-              : `<div class="no-photo">🛍️</div>`
-            }
-          </div>
-
-          <div class="product-details">
-            <h3>${safe(p.name || 'सामान')}</h3>
-            ${p.name_en
-              ? `<p class="product-english">${safe(p.name_en)}</p>`
-              : ''
-            }
-
-            <p class="price">₹${(Number(p.price) || 0).toFixed(2)}</p>
-            <p class="product-stock">
-              उपलब्ध स्टॉक: ${Number(p.stock) || 0} नग
-            </p>
-
-            ${Number(p.stock) > 0
-              ? `<button class="add-cart-btn" onclick="addCart(${Number(p.id)})">
-                   🛒 कार्ट में जोड़ें
-                 </button>`
-              : `<button class="add-cart-btn" disabled>स्टॉक समाप्त</button>`
-            }
-          </div>
-        </div>
-      `).join('')}
-    </div>
-  `;
-}
-  function addCart(id) {
-  const product = products.find(p => Number(p.id) === Number(id));
-
-  if (!product) {
-    alert('सामान नहीं मिला');
-    return;
-  }
-
-  const currentQty = Number(cart[id]) || 0;
-  const stock = Number(product.stock) || 0;
-
-  if (currentQty >= stock) {
-    alert('माफ कीजिए, इतना स्टॉक उपलब्ध नहीं है।');
-    return;
-  }
-
-  cart[id] = currentQty + 1;
-
-  showCart();
-
-  document.getElementById('message').textContent =
-    product.name + ' कार्ट में जोड़ दिया गया।';
-  }
-function changeQty(id,change){
-cart[id]=(cart[id]||0)+change;
-if(cart[id]<=0)delete cart[id];
-showCart();
-}
-
-function showCart(){
-const count=document.getElementById('cartCount');
-if(count)count.textContent=Object.values(cart).reduce((a,b)=>a+Number(b||0),0);
-const area=document.getElementById('cart');
-const bill=document.getElementById('bill');
-const ids=Object.keys(cart);
-if(!ids.length){
-area.textContent='अभी कोई सामान नहीं जोड़ा गया है।';
-bill.textContent='';
-return;
-}
-let total=0;
-area.innerHTML=ids.map(id=>{
-const p=products.find(x=>Number(x.id)===Number(id));
-if(!p)return '';
-const amount=Number(p.price)*cart[id];
-total+=amount;
-return `<div class="cart-item">
-<span>${safe(p.name)} × ${cart[id]} = ₹${amount.toFixed(2)}</span>
-<span>
-<button type="button" onclick="changeQty(${Number(id)},-1)">−</button>
-<button type="button" onclick="changeQty(${Number(id)},1)">+</button>
-</span></div>`;
-}).join('');
-const delivery=total>500?0:10;
-bill.textContent=`सामान: ₹${total.toFixed(2)} | डिलीवरी: ₹${delivery} | कुल: ₹${(total+delivery).toFixed(2)}`;
-}
-
-document.getElementById('orderForm').addEventListener('submit',async function(e){
-e.preventDefault();
-
-const ids=Object.keys(cart);
-const messageBox=document.getElementById('message');
-
-if(!ids.length){
-messageBox.textContent='कृपया पहले सामान कार्ट में जोड़ें।';
-return;
-}
-
-const items=ids.map(id=>({
-product_id:Number(id),
-quantity:Number(cart[id])
-}));
-// स्टॉक की जाँच
-for (const id of ids) {
-  const p = products.find(x => Number(x.id) === Number(id));
-  const qty = Number(cart[id]);
-
-  if (!p || Number(p.stock) <= 0) {
-    messageBox.textContent = `${p ? p.name : 'यह सामान'} का स्टॉक समाप्त है।`;
-    return;
-  }
-
-  if (qty > Number(p.stock)) {
-    messageBox.textContent =
-      `${p.name} का केवल ${p.stock} नग स्टॉक उपलब्ध है।`;
-    return;
-  }
-}
-const total=ids.reduce((sum,id)=>{
-const p=products.find(x=>Number(x.id)===Number(id));
-return sum+(p?Number(p.price)*cart[id]:0);
-},0);
-
-const name=document.getElementById('customer').value.trim();
-const phone=document.getElementById('phone').value.trim();
-const address=document.getElementById('address').value.trim();
-const village=document.getElementById('village').value.trim();
-
-const delivery=total>500?0:10;
-const grand=total+delivery;
-
-messageBox.textContent='ऑर्डर सेव हो रहा है...';
-
-try{
-const response=await fetch('/api/orders',{
-method:'POST',
-headers:{'Content-Type':'application/json'},
-body:JSON.stringify({
-customer_name:name,
-phone:phone,
-address:address,
-village:village,
-payment_method:document.querySelector('input[name="payment_method"]:checked')?.value || 'Cash on Delivery',
-items:items
-})
-});
-
-const result=await response.json();
-
-if(!response.ok){
-throw new Error(result.error||'ऑर्डर सेव नहीं हुआ');
-}
-
-const lines=ids.map(id=>{
-const p=products.find(x=>Number(x.id)===Number(id));
-return p?`${p.name} x ${cart[id]} = ₹${Number(p.price)*cart[id]}`:'';
-});
-
-const whatsappMessage=`नया ऑर्डर - जय इंटरप्राइजेस
-ऑर्डर नंबर: ${result.order_id}
-नाम: ${name}
-मोबाइल: ${phone}
-पता: ${address}
-गाँव: ${village}
-भुगतान का तरीका: ${document.querySelector('input[name="payment_method"]:checked')?.value === 'UPI on Delivery' ? 'UPI (सामान मिलने पर)' : 'नकद (सामान मिलने पर)'}
-UPI ID (यदि UPI चुना है): 9827025021-7@ybl
-
-${lines.join('\n')}
-
-सामान: ₹${total}
-डिलीवरी: ₹${delivery}
-कुल राशि: ₹${grand}`;
-
-window.open('https://wa.me/917389253333?text='+encodeURIComponent(whatsappMessage),'_blank');
-
-const selectedPayment = document.querySelector('input[name="payment_method"]:checked')?.value || 'Cash on Delivery';
-messageBox.innerHTML = selectedPayment === 'UPI on Delivery'
-  ? `ऑर्डर नंबर ${safe(result.order_id)} सफलतापूर्वक सेव हो गया। भुगतान सामान मिलने पर UPI से करें। UPI ID: <b>9827025021-7@ybl</b>। धन्यवाद!`
-  : `ऑर्डर नंबर ${safe(result.order_id)} सफलतापूर्वक सेव हो गया। भुगतान सामान मिलने पर नकद करें। धन्यवाद!`;
-
-cart={};
-showCart();
-document.getElementById('orderForm').reset();
-
-}catch(error){
-messageBox.textContent='ऑर्डर सेव नहीं हुआ: '+error.message;
-}
-});
-loadProducts();
-  async function trackOrder(){
-  const id = document.getElementById('trackOrderId').value.trim();
-  const phone = document.getElementById('trackPhone').value.trim();
-  const result = document.getElementById('trackResult');
-
-  if(!id || !/^\d{10}$/.test(phone)){
-    result.textContent = 'सही ऑर्डर नंबर और 10 अंकों का मोबाइल नंबर भरें।';
-    return;
-  }
-
-  result.textContent = 'ऑर्डर खोजा जा रहा है...';
-
-  try{
-    const response = await fetch(
-      `/api/orders/${encodeURIComponent(id)}/status?phone=${encodeURIComponent(phone)}`
-    );
-    const data = await response.json();
-
-    if(!response.ok) throw new Error(data.error || 'ऑर्डर नहीं मिला');
-
-    const stages = ['नया','स्वीकार','तैयार','रास्ते में','डिलीवर'];
-const current = stages.indexOf(data.status);
-
-result.innerHTML = `
-  <h3>ऑर्डर नंबर: ${data.id}</h3>
-  <p>ग्राहक: ${safe(data.customer_name)}</p>
-<p>अंतिम अपडेट: ${data.updated_at ? new Date(data.updated_at).toLocaleString('hi-IN') : 'उपलब्ध नहीं'}</p>
- <h3 style="color:${data.status === 'रद्द' ? 'red' : 'green'}">
-    स्थिति: ${safe(data.status || 'नया')}
-  </h3>
-
-  ${data.status === 'रद्द'
-    ? '<p style="color:red">यह ऑर्डर रद्द कर दिया गया है।</p>'
-    : stages.map((s,i) => `
-      <p style="color:${i <= current ? 'green' : '#999'}">
-        ${i <= current ? '✔' : '○'} ${s}
-      </p>
-    `).join('')
-  }
-
-  <p>सामान की राशि: ₹${Number(data.total).toFixed(2)}</p>
-  <p>डिलीवरी शुल्क: ₹${Number(data.delivery_fee).toFixed(2)}</p>
-  <p>कुल राशि: ₹${(Number(data.total)+Number(data.delivery_fee)).toFixed(2)}</p>
-   <p>भुगतान का तरीका: ${safe(data.payment_method === 'UPI on Delivery' ? 'UPI (सामान मिलने पर)' : 'नकद (सामान मिलने पर)')}</p>
-   ${data.payment_method === 'UPI on Delivery' ? '<p>UPI ID: <b>9827025021-7@ybl</b></p>' : ''}
-`;
-  }catch(e){
-    result.textContent = e.message;
-  }
-  }
-</script>
-</body>
-</html><style>
 :root{--navy:#07377d;--navy2:#041f4d;--gold:#f5b51b;--blue:#0866e8;--green:#08b51c;--ink:#17243a;--muted:#667085}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#f5f7fb;color:var(--ink);font-family:Arial,"Noto Sans Devanagari",sans-serif}
 .shop-header{width:100%;min-height:126px;display:flex;align-items:center;gap:18px;padding:13px clamp(14px,4vw,52px);background:linear-gradient(110deg,#073b87,#041f4d);border-bottom:8px solid var(--gold);color:#fff;box-shadow:0 4px 15px #061d4930}
@@ -458,7 +15,22 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
 .category-heading{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px}.category-heading h3{margin:0;color:var(--navy);font-size:18px}.category-heading span{font-size:12px;color:var(--muted)}#categories{display:flex;gap:12px;overflow-x:auto;padding:5px 2px 14px;margin:4px 0 12px;scrollbar-width:thin;overscroll-behavior-x:contain}.category-chip{flex:0 0 132px;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:#fff;border:1px solid #e0e6ef;border-radius:15px;padding:10px 7px;text-align:center;box-shadow:0 3px 10px #0000000c;color:#142d58;font-size:14px;font-weight:800;cursor:pointer;white-space:normal}.category-chip .cat-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#f1f6ff;font-size:31px}.category-chip.active{border:2px solid var(--gold);background:#fff9e8;box-shadow:0 4px 12px #eab30825}.category-chip:active{transform:scale(.97)}
 #products{display:block!important;width:100%;min-width:0}.product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:10px 0;width:100%}.product,.product-card{background:#fff;border:1px solid #e5eaf2;border-bottom:4px solid var(--gold);border-radius:15px;overflow:hidden;box-shadow:0 3px 12px #14213d12;text-align:center;padding:0;min-width:0}.product-photo{width:100%;height:clamp(125px,22vw,205px);background:#fff;display:flex;align-items:center;justify-content:center;padding:5px}.product-photo img,.product img{width:100%;height:100%;object-fit:contain}.no-photo{font-size:52px}.product-details{padding:10px 11px 12px}.product-details h3,.product h3{font-size:clamp(14px,1.8vw,18px);margin:3px 0;color:#142b50}.product-english{font-size:12px;color:#858b98;margin:4px 0}.product-details .price,.price{font-size:20px;font-weight:900;color:var(--navy);margin:7px 0}.product-stock{font-size:12px;color:#697386;margin:5px 0}button,.add-cart-btn{background:linear-gradient(135deg,#0876f9,#0645a5);color:white;border:0;padding:12px 14px;border-radius:9px;cursor:pointer;font-weight:800}.product button,.add-cart-btn{width:100%}button:disabled{opacity:.55;cursor:not-allowed}.panel{background:#fff;padding:16px;border-radius:15px;margin-top:18px;border:1px solid #e0e7f1;border-top:4px solid var(--gold);box-shadow:0 3px 12px #0000000d}input,textarea{max-width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}.panel input,.panel textarea{width:100%}.cart-item{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eee}.total{font-weight:bold;font-size:18px;margin-top:12px;color:var(--navy)}#message{color:#b00020}.whatsapp-cta{display:block;width:94%;max-width:760px;margin:20px auto 5px;padding:18px;background:linear-gradient(135deg,#08bd22,#078d19);font-size:clamp(20px,4vw,30px);border-radius:45px;box-shadow:0 4px 12px #008c2633}footer{text-align:center;padding:20px;color:#667085}.payment-choice input{width:auto!important}
 @media(min-width:850px){.product-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:849px){.shop-header{gap:11px;padding:10px 12px;min-height:88px}.shop-logo{width:75px;height:75px}.header-copy{padding-left:10px}.shop-header h1{font-size:22px}.shop-header .tagline{font-size:14px}.shop-header p{font-size:10px}.header-actions{gap:4px}.header-icon{font-size:24px;padding:5px}.hero{margin:12px 8px;padding:18px 14px;min-height:175px}.hero h2{font-size:25px;max-width:78%}.hero .hero-red{font-size:17px;max-width:75%}.hero:after{right:1%;font-size:78px}.hero .hero-pill{font-size:12px;padding:7px 10px}.hero .hero-time{font-size:16px}main{padding:8px 10px 20px}.category-chip{flex-basis:108px;min-height:95px;font-size:12px}.category-chip .cat-icon{width:45px;height:45px;font-size:27px}.product-photo{height:clamp(115px,30vw,165px)}.product-details{padding:8px}.product-details h3{font-size:14px}.product-details .price{font-size:17px}.add-cart-btn{font-size:12px;padding:10px 4px}}
+@media(max-width:849px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;}.shop-header{gap:11px;padding:10px 12px;min-height:88px}.shop-logo{width:75px;height:75px}.header-copy{padding-left:10px}.shop-header h1{font-size:22px}.shop-header .tagline{font-size:14px}.shop-header p{font-size:10px}.header-actions{gap:4px}.header-icon{font-size:24px;padding:5px}.hero{margin:12px 8px;padding:18px 14px;min-height:175px}.hero h2{font-size:25px;max-width:78%}.hero .hero-red{font-size:17px;max-width:75%}.hero:after{right:1%;font-size:78px}.hero .hero-pill{font-size:12px;padding:7px 10px}.hero .hero-time{font-size:16px}main{padding:8px 10px 20px}.category-chip{flex-basis:108px;min-height:95px;font-size:12px}.category-chip .cat-icon{width:45px;height:45px;font-size:27px}.product-photo{height:clamp(115px,30vw,165px)}.product-details{padding:8px}.product-details h3{font-size:14px}.product-details .price{font-size:17px}.add-cart-btn{font-size:12px;padding:10px 4px}}
+</style>
+
+<style>
+.digital-services{margin:20px auto}
+.services-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.services-heading h2{margin:0}
+.services-heading p{margin:7px 0;color:#667085;font-size:14px}
+.coming-label{background:#fff3cd;color:#8a5b00;border:1px solid #f3d27a;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+.service-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.service-tile{min-height:112px;background:#f8fbff;border:1px solid #dce6f5;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 5px;gap:5px}
+.service-tile span{font-size:29px}
+.service-tile b{font-size:13px;color:#12356d}
+.service-tile small{font-size:11px;color:#697386}
+.service-note{font-size:12px;line-height:1.55;color:#667085;background:#f7f8fa;padding:10px;border-radius:9px;margin:13px 0 0}
+@media(max-width:600px){.service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.service-tile{min-height:102px}}
 </style>
 
 </head>
@@ -485,6 +57,28 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
 <div class="category-heading"><h3>कैटेगरी के अनुसार खरीदें</h3><span>सभी कैटेगरी देखने के लिए स्लाइड करें</span></div><div id="categories"></div>
 <div id="products" class="products">सामान लोड हो रहा है...</div>
 
+
+<section class="panel digital-services" id="digitalServices">
+  <div class="services-heading">
+    <div>
+      <h2>डिजिटल सेवाएँ</h2>
+      <p>रिचार्ज और बिल भुगतान की सुविधाएँ एक ही जगह</p>
+    </div>
+    <span class="coming-label">जल्द शुरू होंगी</span>
+  </div>
+  <div class="service-grid">
+    <div class="service-tile"><span>📱</span><b>मोबाइल रिचार्ज</b><small>Prepaid / Postpaid</small></div>
+    <div class="service-tile"><span>📺</span><b>DTH रिचार्ज</b><small>टीवी रिचार्ज</small></div>
+    <div class="service-tile"><span>⚡</span><b>बिजली बिल</b><small>Electricity Bill</small></div>
+    <div class="service-tile"><span>💧</span><b>पानी बिल</b><small>Water Bill</small></div>
+    <div class="service-tile"><span>🔥</span><b>गैस बुकिंग</b><small>LPG Services</small></div>
+    <div class="service-tile"><span>🚘</span><b>FASTag</b><small>रिचार्ज / बैलेंस</small></div>
+    <div class="service-tile"><span>🌐</span><b>ब्रॉडबैंड बिल</b><small>Internet Bill</small></div>
+    <div class="service-tile"><span>☎️</span><b>लैंडलाइन बिल</b><small>Telephone Bill</small></div>
+  </div>
+  <p class="service-note">इन सेवाओं को सुरक्षित रूप से चालू करने के लिए अधिकृत बिल-पेमेंट और रिचार्ज सेवा प्रदाता से कनेक्शन आवश्यक है। कनेक्शन होने तक ये विकल्प जानकारी के लिए दिखाए जा रहे हैं; अभी भुगतान स्वीकार नहीं करते।</p>
+</section>
+
 <section class="panel" id="cartPanel">
 <h2>आपकी खरीदारी की टोकरी</h2>
 <div id="cart">अभी कोई सामान नहीं जोड़ा गया है।</div>
@@ -557,14 +151,30 @@ selectedCategory='';
 showProducts();
 }
 
+
+const categoryOptions = [
+  {name:'किराना',icon:'🧺',keys:['किराना','grocery','grocery','तेल','आटा','दाल','चावल','नमक','चीनी','मसाला']},
+  {name:'नाश्ता',icon:'🍪',keys:['नाश्ता','snack','biscuit','बिस्कुट','चिप्स','नमकीन']},
+  {name:'सौंदर्य प्रसाधन',icon:'🧴',keys:['सौंदर्य','cosmetic','beauty','साबुन','शैम्पू','क्रीम']},
+  {name:'पूजा सामग्री',icon:'🪔',keys:['पूजा','पूजन','पूजा सामग्री','धूप','धुप','अगरबत्ती','कुमकुम','सिंदूर','जनेऊ','लुभान']},
+  {name:'घरेलू सामान',icon:'🏠',keys:['घरेलू','home','माचिस','मोमबत्ती','क्लीन','सफाई']},
+  {name:'रसोई सामान',icon:'🍽️',keys:['रसोई','kitchen','बर्तन','चम्मच','कड़ाही']},
+  {name:'स्टेशनरी',icon:'📚',keys:['स्टेशनरी','stationery','कॉपी','पेन','पेंसिल']},
+  {name:'अन्य सामान',icon:'🛍️',keys:[]}
+];
+function productCategory(p){
+  const text=(String(p.category||'')+' '+String(p.name||'')+' '+String(p.name_en||'')).toLowerCase();
+  for(const c of categoryOptions.slice(0,-1)){
+    if(c.keys.some(k=>text.includes(k.toLowerCase()))) return c.name;
+  }
+  return 'अन्य सामान';
+}
 function renderCategories(){
   const box=document.getElementById('categories');
   if(!box)return;
-  const cats=[...new Set(products.map(p=>String(p.category||'').trim()).filter(Boolean))];
-  const icons=['🛒','🍪','🧴','🍽️','🛍️','📦'];
   box.innerHTML=[
     `<button type="button" class="category-chip ${selectedCategory===''?'active':''}" onclick="selectCategory('')"><span class="cat-icon">🛍️</span>सभी सामान</button>`,
-    ...cats.map((cat,i)=>`<button type="button" class="category-chip ${selectedCategory===cat?'active':''}" onclick="selectCategory(${JSON.stringify(cat).replace(/</g,'\\u003c')})"><span class="cat-icon">${icons[i%icons.length]}</span>${safe(cat)}</button>`)
+    ...categoryOptions.map(c=>`<button type="button" class="category-chip ${selectedCategory===c.name?'active':''}" onclick="selectCategory(${JSON.stringify(c.name)})"><span class="cat-icon">${c.icon}</span>${c.name}</button>`)
   ].join('');
 }
 function selectCategory(category){
