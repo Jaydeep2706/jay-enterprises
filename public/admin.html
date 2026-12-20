@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -6,14 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>जय इंटरप्राइजेस एडमिन</title>
 <style>
-body{font-family:Arial;background:#f1f4f6;margin:0;padding:15px}
-.box{background:white;padding:18px;margin:12px auto;border-radius:10px;max-width:600px}
-h2{color:#075e54;text-align:center}
-input,button,select{box-sizing:border-box;width:100%;padding:12px;margin:7px 0;font-size:16px}
-button{background:#075e54;color:white;border:0;border-radius:6px}
-#dashboard{display:none}
-.item{border-bottom:1px solid #ddd;padding:10px}
-#message{white-space:pre-wrap;text-align:center}
+*{box-sizing:border-box}
+body{font-family:Arial,"Noto Sans Devanagari",sans-serif;background:#eef2f8;margin:0;padding:12px;color:#172033}
+.box{background:#fff;padding:18px;margin:12px auto;border-radius:16px;max-width:100%;box-shadow:0 3px 14px rgba(10,40,90,.09);border:1px solid #e1e8f2}
+h2{margin:0} h3{color:#063b83}
+input,button,select{box-sizing:border-box;width:100%;padding:12px;margin:7px 0;font-size:16px;border-radius:10px}
+input,select{border:1px solid #cbd5e1;background:#fff}
+button{background:#075e54;color:white;border:0;border-radius:10px;font-weight:700;cursor:pointer}
+button:active{transform:scale(.99)}
+#dashboard{display:none;max-width:1100px;margin:auto}
+#login{max-width:430px;margin:7vh auto;text-align:center;padding:24px}
+#login h2{color:#073b82;font-size:28px} #login h3{color:#e99a00}
+#message{white-space:pre-wrap;text-align:center;color:#c62828}
+.admin-header{display:flex;align-items:center;gap:16px;background:linear-gradient(110deg,#063477,#004a9c);color:#fff;padding:16px 20px;border-radius:16px;box-shadow:0 4px 16px #082e6340}
+.admin-logo{width:112px;height:112px;object-fit:contain;background:#fff;border:4px solid #f4a900;border-radius:50%;padding:3px;flex-shrink:0}
+.admin-brand{border-left:3px solid #fff;padding-left:18px;min-width:0}
+.admin-brand h1{font-size:clamp(23px,4vw,38px);margin:0 0 4px;font-weight:800}
+.admin-brand p{margin:0;color:#ffc400;font-size:clamp(20px,3.5vw,32px);font-weight:800}
+.admin-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.admin-nav button{min-height:72px;font-size:clamp(15px,2.2vw,21px);margin:0}
+.nav-report{background:#0875ed}.nav-inventory{background:#ff9700}.nav-orders{background:#08a51c}.nav-logout{background:#f52216}
+.notification-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;padding:12px 14px;border-radius:14px}
+.notification-tools button{width:auto;flex:1;min-width:180px;margin:0;background:#0875ed}
+.notification-tools button.push-button{background:#079c19}
+#soundStatus{font-weight:700;color:#087a24} #status{color:#b42318;font-weight:700;white-space:pre-wrap}
+#newOrderNotice{color:#07812a;font-weight:700}
+.panel{display:none}.panel.active{display:block}
+.reportPanel h3,.inventoryPanel h3,.ordersPanel h3{border-bottom:2px solid #e7edf5;padding-bottom:9px}
+.item{border-bottom:1px solid #e1e5eb;padding:12px 4px;overflow-wrap:anywhere}
+canvas{max-width:100%}
+#products .item,#orders .item{border:1px solid #e2e8f0;border-radius:12px;margin:10px 0;padding:14px}
+@media(max-width:650px){
+ body{padding:7px}.box{padding:13px;margin:9px auto;border-radius:13px}
+ .admin-header{gap:10px;padding:12px}.admin-logo{width:78px;height:78px}
+ .admin-brand{padding-left:10px}.admin-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .admin-nav button{min-height:60px}.notification-tools{display:grid;grid-template-columns:1fr}
+ .notification-tools button{width:100%;min-width:0}
+}
 </style>
 </head>
 <body>
@@ -28,29 +56,23 @@ button{background:#075e54;color:white;border:0;border-radius:6px}
 <p id="message"></p>
 </div>
 <div id="dashboard">
-<div class="box">
-<h2>एडमिन डैशबोर्ड</h2>
-<button type="button" onclick="showPanel('reportPanel')">📊 रिपोर्ट</button>
-
-<button type="button" onclick="showPanel('inventoryPanel'); loadProducts()">📦 सामान</button>
-
-<button type="button" onclick="showPanel('ordersPanel'); loadOrders()">
-  🛒 ऑर्डर (<span id="newOrderCount">0</span>)
-</button>
-
-<button type="button" onclick="logout()">लॉगआउट</button>
-<p id="status"></p>
-  <p id="newOrderNotice" style="color:green;font-weight:bold;"></p>
-
-<button type="button" onclick="enableOrderSound()">
-  🔔 आवाज़ चालू करें
-</button>
-  <button type="button" onclick="enablePushNotifications()">
-  📲 मोबाइल Notification चालू करें
-  </button>
-<span id="soundStatus"></span>
+<header class="admin-header">
+  <img class="admin-logo" src="/logo.png" alt="जय इंटरप्राइजेस लोगो">
+  <div class="admin-brand"><h1>जय इंटरप्राइजेस</h1><p>एडमिन पैनल</p></div>
+</header>
+<nav class="admin-nav">
+  <button class="nav-report" type="button" onclick="showPanel('reportPanel')">📊 रिपोर्ट</button>
+  <button class="nav-inventory" type="button" onclick="showPanel('inventoryPanel'); loadProducts()">📦 सामान</button>
+  <button class="nav-orders" type="button" onclick="showPanel('ordersPanel'); loadOrders()">🛒 ऑर्डर (<span id="newOrderCount">0</span>)</button>
+  <button class="nav-logout" type="button" onclick="logout()">↪ लॉगआउट</button>
+</nav>
+<div class="notification-tools">
+  <button type="button" onclick="enableOrderSound()">🔔 आवाज़ चालू करें</button>
+  <button class="push-button" type="button" onclick="enablePushNotifications()">📲 मोबाइल Notification चालू करें</button>
+  <span id="soundStatus"></span>
 </div>
-<div class="box" id="reportPanel">
+<p id="status"></p><p id="newOrderNotice"></p>
+<div class="box panel reportPanel active" id="reportPanel">
   <h3>💰 मुनाफा रिपोर्ट</h3>
 <hr>
 <h3>📊 महीने के अनुसार मुनाफा चार्ट</h3>
@@ -121,8 +143,7 @@ button{background:#075e54;color:white;border:0;border-radius:6px}
 
   <button onclick="loadProfit()">मुनाफा रिपोर्ट अपडेट करें</button>
 </div>
-<div class="box">
-  <div class="box">
+<div class="box panel reportPanel">
   <h3>बिक्री रिपोर्ट</h3>
     <h4>📊 बिक्री चार्ट</h4>
 <canvas id="salesChart" height="120"></canvas>
@@ -172,8 +193,8 @@ button{background:#075e54;color:white;border:0;border-radius:6px}
   <button onclick="loadStats()">रिपोर्ट अपडेट करें</button>
   </div>
 
-<div class="box inventoryPanel" id="addProductPanel">
-<h3>नया सामान जोड़ें</h3>
+<div class="box panel inventoryPanel">
+<h3>➕ नया सामान जोड़ें</h3>
 <input id="pname" placeholder="सामान का नाम हिंदी में">
 <input id="pnameen" placeholder="Product name in English">
 <input id="price" type="number" placeholder="कीमत ₹">
@@ -184,49 +205,25 @@ button{background:#075e54;color:white;border:0;border-radius:6px}
 <input id="image" type="file" accept="image/*">
 <button onclick="addProduct()">सामान जोड़ें</button>
 </div>
-<div class="box inventoryPanel">
+<div class="box panel inventoryPanel">
   <h3>कम स्टॉक की चेतावनी</h3>
   <div id="lowStock"></div>
 </div>
-<div class="box inventoryPanel">
+<div class="box panel inventoryPanel">
 <h3>सामान की सूची</h3>
 <div id="products"></div>
 </div>
 
-<div class="box ordersPanel">
+<div class="box panel ordersPanel">
 <h3>ग्राहकों के ऑर्डर</h3>
 <div id="orders"></div>
 </div>
 </div>
 <script>
-   alert('JavaScript चालू है');
 const $ = id => document.getElementById(id);
 function showPanel(panel) {
-  document.getElementById('reportPanel').style.display = 'none';
-
-  document.querySelectorAll('.inventoryPanel').forEach(el => {
-    el.style.display = 'none';
-  });
-
-  document.querySelectorAll('.ordersPanel').forEach(el => {
-    el.style.display = 'none';
-  });
-
-  if (panel === 'reportPanel') {
-    document.getElementById('reportPanel').style.display = 'block';
-  }
-
-  if (panel === 'inventoryPanel') {
-    document.querySelectorAll('.inventoryPanel').forEach(el => {
-      el.style.display = 'block';
-    });
-  }
-
-  if (panel === 'ordersPanel') {
-    document.querySelectorAll('.ordersPanel').forEach(el => {
-      el.style.display = 'block';
-    });
-  }
+  document.querySelectorAll('.panel').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.' + panel).forEach(el => el.classList.add('active'));
 }
 async function api(url, options={}) {
   const response = await fetch(url, {
@@ -272,9 +269,7 @@ $('loginForm').addEventListener('submit', async e=>{
     });
     $('login').style.display='none';
     $('dashboard').style.display='block';
-    showPanel('reportPanel');
     $('message').textContent='';
-    startOrderPolling();
     loadProducts();
     loadOrders();
     loadStats();
@@ -696,9 +691,398 @@ function playOrderBeep() {
   );
 }
 
-
-
-async function loadOrders(silent = false) {
+async function loadOrders(){
   try {
     const orders = await api('/api/admin/orders');
-    const newOrders = orders.filter(
+const newOrders = orders.filter(o => o.status === 'नया');
+
+$('newOrderCount').textContent = newOrders.length;
+
+if (knownNewOrderIds === null) {
+  knownNewOrderIds = new Set(
+    newOrders.map(o => Number(o.id))
+  );
+} else {
+  const arrived = newOrders.filter(
+    o => !knownNewOrderIds.has(Number(o.id))
+  );
+
+  knownNewOrderIds = new Set(
+    newOrders.map(o => Number(o.id))
+  );
+
+  if (arrived.length > 0) {
+    $('newOrderNotice').textContent =
+      '🔔 नया ऑर्डर आया है! ऑर्डर नंबर: ' +
+      arrived.map(o => o.id).join(', ');
+
+    playOrderBeep();
+  }
+}
+    $('orders').innerHTML = orders.map(o => `
+      <div class="item">
+        <h3>ऑर्डर नंबर: ${o.id}</h3>
+        <b>ग्राहक:</b> ${escapeHtml(o.customer_name)}<br>
+        <b>मोबाइल:</b> ${escapeHtml(o.phone)}<br>
+        <br>जाँच नंबर: ${JSON.stringify(o.phone)}
+        <b>पता:</b> ${escapeHtml(o.address)}<br>
+        <b>गाँव:</b> ${escapeHtml(o.village || '')}<br>
+        <b>मँगाया गया सामान:</b><br>
+${(Array.isArray(o.items) ? o.items : []).map(item =>
+  `${escapeHtml(item.product_name)} × ${item.quantity} — ₹${item.price}`
+).join('<br>') || 'सामान की जानकारी नहीं'}<br>
+        <b>कुल राशि:</b> ₹${o.total}<br>
+        <b>डिलीवरी:</b> ₹${o.delivery_fee}<br>
+        <b>दिनांक:</b> ${new Date(o.created_at).toLocaleString('hi-IN')}<br>
+        <b>स्थिति:</b>
+        <select onchange="updateOrderStatus(${o.id},this.value,'${o.phone}','${encodeURIComponent(o.customer_name || '')}',${Number(o.total) || 0},${Number(o.delivery_fee) || 0},'${encodeURIComponent(JSON.stringify(o.items || []))}')">
+          ${['नया','स्वीकार','तैयार','रास्ते में','डिलीवर','रद्द'].map(s =>
+            `<option value="${s}" ${o.status===s?'selected':''}>${s}</option>`
+          ).join('')}
+        </select>
+      </div>
+    `).join('') || 'अभी कोई ऑर्डर नहीं है।';
+
+  } catch(e) {
+    $('orders').textContent = e.message;
+  }
+}
+
+async function updateOrderStatus(id,status,phone,name,total,deliveryFee,itemsData){
+  try {
+    await api('/api/admin/orders/'+id,{
+      method:'PATCH',
+      body:JSON.stringify({status:status})
+    });
+
+    const digits = String(phone || '').replace(/\D/g,'');
+    const number = digits.length === 10 ? '91'+digits : digits;
+
+    const customerName = decodeURIComponent(name || '');
+    const subtotal = Number(total) || 0;
+    const delivery = Number(deliveryFee) || 0;
+    const grandTotal = subtotal + delivery;
+const orderItems = JSON.parse(decodeURIComponent(itemsData || '%5B%5D'));
+
+const itemsText = orderItems.map(item =>
+  `${item.product_name} × ${item.quantity} — ₹${Number(item.price).toFixed(2)}`
+).join('\n');
+    const statusMessages = {
+      'नया':'हमें आपका ऑर्डर मिल गया है।',
+      'स्वीकार':'आपका ऑर्डर स्वीकार कर लिया गया है।',
+      'तैयार':'आपका सामान तैयार है।',
+      'रास्ते में':'आपका सामान डिलीवरी के लिए निकल चुका है।',
+      'डिलीवर':'आपका सामान पहुँचा दिया गया है।',
+      'रद्द':'आपका ऑर्डर रद्द कर दिया गया है।'
+    };
+const updateTime = new Date().toLocaleString('hi-IN');
+
+    const message =
+      `जय इंटरप्राइजेस\n\n`+
+      `नमस्कार ${customerName} जी,\n\n`+
+      `आपका ऑर्डर नंबर ${id}\n`+
+      `अपडेट की तारीख और समय: ${updateTime}\n\n`+
+      `${statusMessages[status] || 'ऑर्डर की स्थिति अपडेट हुई है।'}\n\n`+ 
+      `ऑर्डर का सामान:\n${itemsText}\n\n`+
+      `सामान की राशि: ₹${subtotal.toFixed(2)}\n`+
+      `डिलीवरी शुल्क: ₹${delivery.toFixed(2)}\n`+
+      `कुल राशि: ₹${grandTotal.toFixed(2)}\n\n`+
+      `धन्यवाद!\nजय इंटरप्राइजेस`;
+
+    loadOrders();
+
+const waUrl = 'https://wa.me/' + number + '?text=' + encodeURIComponent(message);
+
+window.location.href = waUrl;
+    if(!wa){
+      alert('ऑर्डर अपडेट हो गया। WhatsApp खोलने के लिए पॉप-अप अनुमति दें।');
+    }
+  } catch(e) {
+    alert(e.message);
+  }
+}
+  
+async function checkLogin(){
+  try {
+    await api('/api/admin/me');
+    $('login').style.display='none';
+    $('dashboard').style.display='block';
+    loadProducts();
+    loadOrders();
+    loadLowStock();
+    loadProducts();
+loadOrders();
+
+if (!window.orderPollingStarted) {
+  window.orderPollingStarted = true;
+
+  setInterval(() => {
+    loadOrders();
+  }, 20000);
+}
+
+loadLowStock();
+  } catch(e) {}
+}
+async function uploadProductImage(file) {
+  if (!file) return '';
+
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('फोटो 5 MB से छोटी होनी चाहिए');
+  }
+
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('upload_preset', 'jay_enterprises');
+
+  const response = await fetch(
+    'https://api.cloudinary.com/v1_1/zong9rj0/image/upload',
+    {
+      method: 'POST',
+      body: formData
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error?.message || 'फोटो अपलोड नहीं हुई');
+  }
+
+  return data.secure_url;
+}
+  async function changeProductPhoto(id, input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  try {
+    $('status').textContent = 'फोटो अपलोड हो रही है...';
+
+    const imageUrl = await uploadProductImage(file);
+
+    await api('/api/admin/products/' + id, {
+      method: 'PATCH',
+      body: JSON.stringify({ image: imageUrl })
+    });
+
+    $('status').textContent = 'फोटो सफलतापूर्वक बदल गई';
+    await loadProducts();
+
+  } catch(e) {
+    $('status').textContent = e.message;
+  }
+  }
+async function addProduct(){
+  try {
+    const file = $('image').files[0];
+
+    $('status').textContent = 'फोटो अपलोड हो रही है...';
+
+    const imageUrl = file
+      ? await uploadProductImage(file)
+      : '';
+console.log('Cloudinary Image URL:', imageUrl);
+    await api('/api/admin/products',{
+      method:'POST',
+      body:JSON.stringify({
+        name:$('pname').value,
+        name_en:$('pnameen').value,
+        price:$('price').value,
+        cost_price:$('costPrice').value,
+        stock:$('stock').value,
+        category:$('category').value,
+        image:imageUrl
+      })
+    });
+
+    $('status').textContent='सामान सफलतापूर्वक जुड़ गया';
+
+    $('pname').value='';
+    $('pnameen').value='';
+    $('price').value='';
+    $('costPrice').value='';
+    $('stock').value='0';
+    $('category').value='';
+    $('image').value='';
+
+    loadProducts();
+
+  } catch(e) {
+    $('status').textContent=e.message;
+  }
+}
+ async function editProduct(id, oldCost){
+  const name = prompt('सामान का नया नाम लिखें');
+  if(name === null) return;
+
+  const price = prompt('सामान की नई बिक्री कीमत लिखें');
+  if(price === null) return;
+
+  const cost_price = prompt('सामान की नई खरीद कीमत लिखें', oldCost);
+  if(cost_price === null) return;
+
+  try {
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/*';
+
+    const file = await new Promise(resolve => {
+  fileInput.addEventListener('change', () => {
+    resolve(fileInput.files[0] || null);
+  }, { once: true });
+
+  document.body.appendChild(fileInput);
+  fileInput.style.display = 'none';
+  fileInput.click();
+});
+
+    let imageUrl = '';
+
+    if(file){
+      $('status').textContent = 'नई फोटो अपलोड हो रही है...';
+      imageUrl = await uploadProductImage(file);
+    }
+
+    await api('/api/admin/products/' + id, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        name: name,
+        price: price,
+        cost_price: cost_price,
+        ...(imageUrl ? { image: imageUrl } : {})
+      })
+    });
+
+    alert('सामान और फोटो अपडेट हो गए');
+    loadProducts();
+
+  } catch(e){
+    alert(e.message);
+  }
+ }
+
+  async function toggleProductActive(id, active) {
+  const nextActive = active === 1 ? 0 : 1;
+
+  if (!confirm(nextActive === 1
+    ? 'क्या सामान चालू करना चाहते हैं?'
+    : 'क्या सामान बंद करना चाहते हैं?')) return;
+
+  try {
+    await api('/api/admin/products/' + id, {
+      method: 'PATCH',
+      body: JSON.stringify({ active: nextActive })
+    });
+
+    alert(nextActive === 1 ? 'सामान चालू हो गया' : 'सामान बंद हो गया');
+    loadProducts();
+  } catch (e) {
+    alert(e.message);
+  }
+  }
+async function logout(){
+  try {
+    await api('/api/admin/logout', {
+      method: 'POST'
+    });
+
+    $('dashboard').style.display = 'none';
+    $('login').style.display = 'block';
+
+    alert('लॉगआउट सफल हुआ');
+  } catch(e) {
+    alert(e.message);
+  }
+}
+async function deleteProduct(id){
+  if(!confirm('क्या आप यह सामान हटाना चाहते हैं?')) return;
+
+  try {
+    await api('/api/admin/products/'+id,{
+      method:'DELETE'
+    });
+    alert('सामान हटा दिया गया');
+    loadProducts();
+  } catch(e){
+    alert(e.message);
+  }
+}
+
+  checkLogin();
+  function escapeHtml(value){
+  return String(value ?? '').replace(/[&<>"']/g,c=>({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  }[c]));
+  }
+  
+</script>
+  
+<script>
+async function enablePushNotifications() {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      alert('इस ब्राउज़र में Push Notification उपलब्ध नहीं है।');
+      return;
+    }
+
+    const permission = await Notification.requestPermission();
+
+    if (permission !== 'granted') {
+      alert('Notification की अनुमति नहीं मिली।');
+      return;
+    }
+
+    const registration = await navigator.serviceWorker.register('/sw.js');
+
+    const keyResponse = await fetch('/api/admin/push-public-key');
+    const keyData = await keyResponse.json();
+
+    if (!keyResponse.ok) {
+      throw new Error(keyData.error || 'Push key नहीं मिली');
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - base64String.length % 4) % 4);
+      const base64 = (base64String + padding)
+        .replace(/-/g, '+')
+        .replace(/_/g, '/');
+
+      const rawData = atob(base64);
+      return Uint8Array.from(rawData, char => char.charCodeAt(0));
+    }
+
+    let subscription = await registration.pushManager.getSubscription();
+
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+      });
+    }
+
+    const response = await fetch('/api/admin/push-subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(subscription)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Subscription सेव नहीं हुआ');
+    }
+
+    alert('Push Notification सफलतापूर्वक चालू हो गया!');
+  } catch (error) {
+    console.error(error);
+    alert('Notification चालू नहीं हुआ: ' + error.message);
+  }
+}
+</script>
+  
+</body>
+</html>
