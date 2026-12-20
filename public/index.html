@@ -139,6 +139,7 @@ try{
 const response=await fetch('/api/products');
 if(!response.ok)throw new Error('लोड नहीं हुआ');
 products=await response.json();
+selectedCategory='';
 showProducts();
 }catch(e){
 document.getElementById('products').textContent='सामान लोड नहीं हो सका। कृपया बाद में प्रयास करें।';
@@ -169,13 +170,20 @@ function productCategory(p){
   }
   return 'अन्य सामान';
 }
+
 function renderCategories(){
   const box=document.getElementById('categories');
   if(!box)return;
   box.innerHTML=[
-    `<button type="button" class="category-chip ${selectedCategory===''?'active':''}" onclick="selectCategory('')"><span class="cat-icon">🛍️</span>सभी सामान</button>`,
-    ...categoryOptions.map(c=>`<button type="button" class="category-chip ${selectedCategory===c.name?'active':''}" onclick="selectCategory(${JSON.stringify(c.name)})"><span class="cat-icon">${c.icon}</span>${c.name}</button>`)
+    `<button type="button" class="category-chip ${selectedCategory===''?'active':''}" data-category=""><span class="cat-icon">🛍️</span>सभी सामान</button>`,
+    ...categoryOptions.map(c=>`<button type="button" class="category-chip ${selectedCategory===c.name?'active':''}" data-category="${safe(c.name)}"><span class="cat-icon">${c.icon}</span>${c.name}</button>`)
   ].join('');
+  box.onclick=(event)=>{
+    const button=event.target.closest('button[data-category]');
+    if(!button)return;
+    selectedCategory=button.getAttribute('data-category')||'';
+    showProducts();
+  };
 }
 function selectCategory(category){
   selectedCategory=category;
@@ -186,11 +194,12 @@ function showProducts(){
   const area = document.getElementById('products');
   renderCategories();
 
-  const filtered = products.filter(p =>
-    String(p.name || '').toLowerCase().includes(searchText) ||
-    String(p.name_en || '').toLowerCase().includes(searchText) ||
-    String(p.category || '').toLowerCase().includes(searchText)
-  ).filter(p => !selectedCategory || productCategory(p) === selectedCategory);
+  const filtered = products.filter(p => {
+    const searchBlob = [p.name,p.name_en,p.category].map(v=>String(v||'').toLowerCase()).join(' ');
+    const matchesSearch = !searchText || searchBlob.includes(searchText);
+    const matchesCategory = !selectedCategory || productCategory(p) === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
 
   if(filtered.length === 0){
     area.textContent = searchText ? 'आपकी खोज से मिलता-जुलता सामान नहीं मिला।' : (selectedCategory ? 'इस कैटेगरी में सामान जल्द उपलब्ध होगा।' : 'अभी कोई सामान उपलब्ध नहीं है।');
@@ -198,7 +207,7 @@ function showProducts(){
   }
 
   area.innerHTML = `
-    <div class="product-grid">
+    <div class="product-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:12px;">
       ${filtered.map(p => `
         <div class="product product-card">
           <div class="product-photo">
