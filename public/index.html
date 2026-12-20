@@ -99,13 +99,115 @@ input,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border
 #message{color:#b00020}
 footer{text-align:center;padding:20px;color:#666}
 </style>
+  <style>
+body {
+  background: #f3f5f9;
+  color: #17243a;
+}
+
+.shop-header {
+  background: linear-gradient(135deg, #071b3a, #123c70);
+  color: white;
+  text-align: center;
+  padding: 22px 12px;
+  border-bottom: 5px solid #d6ad55;
+  box-shadow: 0 4px 14px #0002;
+}
+
+.shop-logo {
+  width: 105px;
+  height: 105px;
+  object-fit: contain;
+  background: white;
+  border: 3px solid #d6ad55;
+  border-radius: 50%;
+  padding: 5px;
+  display: block;
+  margin: 0 auto 10px;
+}
+
+.shop-header h1 {
+  color: #f3d58a;
+  margin: 5px 0;
+  font-size: 27px;
+}
+
+.shop-header p {
+  margin: 7px 0;
+  font-size: 14px;
+}
+
+.shop-header .tagline {
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.header-line {
+  width: 75px;
+  height: 3px;
+  background: #d6ad55;
+  margin: 12px auto;
+  border-radius: 5px;
+}
+
+h2 {
+  color: #123c70;
+  border-left: 4px solid #d6ad55;
+  padding-left: 9px;
+}
+
+.panel {
+  border: 1px solid #e4e8ef;
+  border-top: 3px solid #d6ad55;
+  border-radius: 13px;
+}
+
+button,
+.add-cart-btn {
+  background: linear-gradient(135deg, #123c70, #071b3a);
+  color: white;
+  border-radius: 9px;
+  font-weight: bold;
+}
+
+.product-card {
+  border: 1px solid #e5e8ee;
+  border-bottom: 3px solid #d6ad55;
+  border-radius: 13px;
+}
+
+.product-details .price,
+.price {
+  color: #123c70;
+}
+
+#search {
+  border: 1px solid #c8a85b;
+}
+
+@media (max-width: 480px) {
+  .shop-logo {
+    width: 88px;
+    height: 88px;
+  }
+
+  .shop-header h1 {
+    font-size: 23px;
+  }
+}
+  </style>
 </head>
 <body>
-<header>
-<h1>जय इंटरप्राइजेस</h1>
-<p>आपकी अपनी ऑनलाइन दुकान</p>
-<p>शिव मंदिर के पास, बंडोल, सिवनी</p>
-<p>होम डिलीवरी सुबह 8 बजे से रात 9 बजे तक</p>
+<header class="shop-header">
+  <img src="/jay-enterprises-logo.png"
+       alt="जय इंटरप्राइजेस लोगो"
+       class="shop-logo">
+  <h1>जय इंटरप्राइजेस</h1>
+  <p class="tagline">आपकी अपनी ऑनलाइन दुकान</p>
+  <div class="header-line"></div>
+  <p>📍 शिव मंदिर के पास, बंडोल, सिवनी</p>
+  <p>🚚 होम डिलीवरी सुबह 8 बजे से रात 9 बजे तक</p>
 </header>
 
 <main>
