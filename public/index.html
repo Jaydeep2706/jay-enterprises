@@ -6,32 +6,33 @@
 <title>जय इंटरप्राइजेस | ऑनलाइन दुकान</title>
 
 <style>
-:root{--navy:#082f70;--navy2:#061f4b;--gold:#f4b51b;--blue:#0866e8}
+:root{--navy:#06377e;--navy-dark:#041f4d;--gold:#f5b51b;--blue:#0866e8;--green:#08b51c}
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f3f6fc;color:#17243a}
-.shop-header{display:flex;align-items:center;gap:16px;padding:14px 5%;color:#fff;background:linear-gradient(115deg,#07377d,#061f4b);border-bottom:7px solid var(--gold);box-shadow:0 4px 14px #0002}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7fd;color:#17243a}
+.shop-header{width:100%;min-height:112px;display:flex;align-items:center;gap:15px;padding:12px 5%;color:#fff;background:linear-gradient(110deg,#073b87,#041f4d);border-bottom:7px solid var(--gold);box-shadow:0 4px 14px #0002}
 .shop-logo{width:92px;height:92px;object-fit:contain;background:#fff;border:3px solid var(--gold);border-radius:50%;padding:4px;flex:none}
 .header-copy{min-width:0}
-.shop-header h1{margin:0;color:#fff;font-size:clamp(23px,4vw,34px)}
-.shop-header .tagline{margin:5px 0;color:#fff;font-weight:bold;font-size:clamp(15px,2.5vw,20px)}
+.shop-header h1{margin:0;color:#fff;font-size:clamp(24px,4vw,36px);font-weight:800}
+.shop-header .tagline{margin:4px 0;color:#fff;font-weight:bold;font-size:clamp(15px,2.5vw,20px)}
 .shop-header p{margin:4px 0;font-size:13px;color:#e8efff}
 .header-actions{margin-left:auto;font-size:30px;white-space:nowrap}
-.hero{margin:16px auto 12px;max-width:1100px;min-height:205px;padding:24px 22px;border-radius:20px;overflow:hidden;position:relative;background:linear-gradient(110deg,#e9f8ff 0%,#c8eaff 55%,#9bd7f4 100%);border:1px solid #b8d7f4;box-shadow:0 4px 14px #153b7018}
-.hero:after{content:"🛵";position:absolute;right:5%;bottom:5px;font-size:clamp(75px,14vw,145px);filter:drop-shadow(0 6px 3px #0002)}
-.hero h2{margin:0 0 8px;color:#082f70;border:0;padding:0;font-size:clamp(26px,4vw,40px);max-width:70%}
-.hero .hero-red{color:#e32626;font-size:clamp(18px,3vw,27px);font-weight:800;margin:5px 0}
+.hero{margin:15px auto 14px;max-width:1120px;min-height:215px;padding:25px 24px;border-radius:20px;overflow:hidden;position:relative;background:linear-gradient(110deg,#e9f8ff 0%,#c8eaff 55%,#9bd7f4 100%);border:1px solid #b8d7f4;box-shadow:0 4px 14px #153b7018}
+.hero:after{content:"🛵";position:absolute;right:5%;bottom:8px;font-size:clamp(85px,14vw,150px);filter:drop-shadow(0 6px 3px #0002)}
+.hero h2{margin:0 0 8px;color:#082f70;border:0;padding:0;font-size:clamp(27px,4vw,42px);max-width:70%}
+.hero .hero-red{color:#e32626;font-size:clamp(19px,3vw,28px);font-weight:800;margin:5px 0}
 .hero .hero-pill{display:inline-block;background:#e51f25;color:#fff;border-radius:30px;padding:8px 16px;font-weight:bold;margin:8px 0}
 .hero .hero-time{font-size:20px;font-weight:bold;color:#111;margin:7px 0}
-main{max-width:1100px;margin:auto;padding:10px 15px 24px}
+main{max-width:1120px;margin:auto;padding:10px 15px 24px}
 h2{color:var(--navy);border-left:4px solid var(--gold);padding-left:9px}
-#search{width:100%;padding:15px;border:1px solid #b8c9e4;border-radius:13px;font-size:16px;margin:10px 0 14px;box-shadow:0 2px 8px #0000000d}
-.category-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:8px 0 18px}
-.category-chip{background:#fff;border:1px solid #dce4f1;border-radius:13px;padding:12px 5px;text-align:center;box-shadow:0 2px 8px #0000000d;color:#102d62;font-weight:bold;cursor:pointer;min-height:94px}
+#search{width:100%;padding:15px;border:1px solid #b8c9e4;border-radius:13px;font-size:16px;margin:10px 0 14px;box-shadow:0 2px 8px #0000000d;background:#fff}
+#categories{display:flex;gap:9px;overflow-x:auto;padding:5px 2px 14px;margin:4px 0 10px;scrollbar-width:thin}
+.category-chip{flex:0 0 112px;background:#fff;border:1px solid #dce4f1;border-radius:13px;padding:10px 5px;text-align:center;box-shadow:0 2px 8px #0000000d;color:#102d62;font-weight:bold;cursor:pointer;min-height:94px}
 .category-chip .cat-icon{display:block;font-size:30px;margin-bottom:5px}
 .category-chip.active{border:2px solid var(--gold);background:#fff9e8}
-.products,.product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:10px 0}
-.product,.product-card{background:#fff;border:1px solid #e1e7f0;border-bottom:3px solid var(--gold);border-radius:14px;overflow:hidden;box-shadow:0 3px 10px #0000000d;text-align:center;padding:0}
-.product-photo{width:100%;height:135px;background:#f6f8fc;display:flex;align-items:center;justify-content:center}
+#products{display:block!important;width:100%;min-width:0}
+.product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:10px 0;width:100%}
+.product,.product-card{background:#fff;border:1px solid #e1e7f0;border-bottom:3px solid var(--gold);border-radius:14px;overflow:hidden;box-shadow:0 3px 10px #0000000d;text-align:center;padding:0;min-width:0}
+.product-photo{width:100%;height:145px;background:#f6f8fc;display:flex;align-items:center;justify-content:center}
 .product-photo img,.product img{width:100%;height:100%;object-fit:contain}
 .no-photo{font-size:48px}
 .product-details{padding:10px}
@@ -43,30 +44,35 @@ button,.add-cart-btn{background:linear-gradient(135deg,#0866e8,#07377d);color:wh
 .product button,.add-cart-btn{width:100%}
 button:disabled{opacity:.55;cursor:not-allowed}
 .panel{background:#fff;padding:15px;border-radius:14px;margin-top:18px;border:1px solid #e0e7f1;border-top:4px solid var(--gold);box-shadow:0 3px 10px #0000000d}
-input,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+input,textarea{max-width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+.panel input,.panel textarea{width:100%}
 .cart-item{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eee}
 .total{font-weight:bold;font-size:18px;margin-top:12px;color:var(--navy)}
 #message{color:#b00020}
 .whatsapp-cta{display:block;width:94%;max-width:700px;margin:20px auto 5px;padding:18px;background:linear-gradient(135deg,#08bd22,#078d19);font-size:clamp(20px,4vw,30px);border-radius:45px;box-shadow:0 4px 12px #008c2633}
 footer{text-align:center;padding:20px;color:#667085}
-.payment-choice input{width:auto}
+.payment-choice input{width:auto!important}
+@media(min-width:700px){.product-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){
- .shop-header{gap:10px;padding:12px}
- .shop-logo{width:78px;height:78px}
+ .shop-header{gap:10px;padding:10px 12px;min-height:92px}
+ .shop-logo{width:76px;height:76px}
  .shop-header h1{font-size:22px}
  .shop-header p{font-size:11px}
  .header-actions{font-size:23px}
  .hero{margin:12px 10px;padding:18px 14px;min-height:175px}
  .hero h2{font-size:25px;max-width:78%}
  .hero .hero-red{font-size:17px;max-width:75%}
- .hero:after{right:1%;font-size:75px}
+ .hero:after{right:1%;font-size:78px}
  .hero .hero-pill{font-size:12px;padding:7px 10px}
  .hero .hero-time{font-size:16px}
  main{padding:8px 10px 20px}
- .category-strip{gap:6px}
- .category-chip{font-size:12px;min-height:82px;padding:8px 2px}
- .category-chip .cat-icon{font-size:25px}
- .product-photo{height:115px}
+ .category-chip{flex-basis:105px;font-size:12px;min-height:84px;padding:8px 3px}
+ .category-chip .cat-icon{font-size:26px}
+ .product-photo{height:120px}
+ .product-details{padding:8px}
+ .product-details h3{font-size:14px}
+ .product-details .price{font-size:17px}
+ .add-cart-btn{font-size:12px;padding:9px 4px}
 }
 </style>
 
@@ -79,7 +85,7 @@ footer{text-align:center;padding:20px;color:#667085}
     <p class="tagline">सभी के लिए, हर समय</p>
     <p>📍 शिव मंदिर के पास, बंडोल, सिवनी</p>
   </div>
-  <div class="header-actions" aria-label="कार्ट">🛒</div>
+  <div class="header-actions" aria-label="शॉपिंग कार्ट">🛒</div>
 </header>
 
 <section class="hero">
@@ -91,7 +97,7 @@ footer{text-align:center;padding:20px;color:#667085}
 <main>
 <h2>हमारे सामान</h2>
 <input id="search" type="search" placeholder="🔍 सामान खोजें... (हिंदी या English में)" oninput="searchProducts(this.value)">
-<div id="categories" class="category-strip"></div>
+<div id="categories"></div>
 <div id="products" class="products">सामान लोड हो रहा है...</div>
 
 <section class="panel">
@@ -134,7 +140,7 @@ footer{text-align:center;padding:20px;color:#667085}
 <p id="message"></p>
 </section>
 </main>
-<button class="whatsapp-cta" type="button" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">☏ &nbsp; WhatsApp से ऑर्डर करें</button>
+<button class="whatsapp-cta" type="button" onclick="document.getElementById('orderForm').scrollIntoView({behavior:'smooth'})">☏ &nbsp; WhatsApp से ऑर्डर करें</button>
 <footer>जय इंटरप्राइजेस | धन्यवाद 🙏</footer>
 
 <script>
