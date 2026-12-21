@@ -6,6 +6,8 @@ const bcrypt = require('bcryptjs');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const path = require('path');
+const crypto = require('crypto');
+const Razorpay = require('razorpay');
 const webpush = require('web-push');
 const app = express();
 app.use(express.json());
@@ -24,6 +26,10 @@ if (!process.env.ADMIN_USERNAME || !process.env.ADMIN_PASSWORD) {
 if (process.env.ADMIN_PASSWORD.length < 12) {
   throw new Error('ADMIN_PASSWORD must be at least 12 characters');
 }
+const razorpay = process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET
+  ? new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET })
+  : null;
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: false
@@ -112,7 +118,12 @@ async function initDatabase() {
   `);
   await pool.query(`
     ALTER TABLE orders
-    ADD COLUMN IF NOT EXISTS payment_method TEXT DEFAULT 'Cash on Delivery'
+    ADD COLUMN IF NOT EXISTS payment_method TEXT DEFAULT 'Cash on Delivery';
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status TEXT;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS razorpay_order_id TEXT;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS razorpay_payment_id TEXT;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS razorpay_signature TEXT;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_items JSONB;
   `);
   await pool.query(`
     ALTER TABLE products
@@ -230,6 +241,92 @@ app.get('/api/products', async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: 'सामान लोड नहीं हो सका' });
   }
+});
+
+// Razorpay: create a local pending order and a Razorpay order. Stock is deducted only after verification.
+app.post('/api/payments/create-order', async (req, res) => {
+  if (!razorpay) return res.status(503).json({ error: 'ऑनलाइन भुगतान अभी कॉन्फ़िगर नहीं है' });
+  const { customer_name, phone, address, village, items } = req.body;
+  if (!customer_name || !/^\d{10}$/.test(String(phone || '').replace(/\D/g, '')) || !address || !Array.isArray(items) || !items.length) {
+    return res.status(400).json({ error: 'कृपया नाम, सही मोबाइल नंबर, पता और सामान भरें' });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    let total = 0;
+    const verifiedItems = [];
+    for (const item of items) {
+      const productId = Number(item.product_id), quantity = Number(item.quantity);
+      if (!Number.isInteger(productId) || !Number.isInteger(quantity) || quantity < 1 || quantity > 100) throw new Error('गलत सामान या मात्रा');
+      const result = await client.query('SELECT id, name, price, stock, cost_price FROM products WHERE id=$1 AND active=1 FOR UPDATE', [productId]);
+      if (!result.rowCount) throw new Error('सामान उपलब्ध नहीं है');
+      const product = result.rows[0];
+      if (Number(product.stock) < quantity) throw new Error(`${product.name} का पर्याप्त स्टॉक उपलब्ध नहीं है`);
+      total += Number(product.price) * quantity;
+      verifiedItems.push({ id: product.id, name: product.name, price: Number(product.price), quantity, cost_price: Number(product.cost_price || 0) });
+    }
+    const deliveryFee = total > 500 ? 0 : 10;
+    const amountPaise = Math.round((total + deliveryFee) * 100);
+    const rpOrder = await razorpay.orders.create({ amount: amountPaise, currency: 'INR', receipt: `jay-${Date.now()}`.slice(0, 40), notes: { store: 'Jay Enterprises' } });
+    const localOrder = await client.query(
+      `INSERT INTO orders (customer_name, phone, address, village, total, delivery_fee, status, payment_method, payment_status, razorpay_order_id, payment_items)
+       VALUES ($1,$2,$3,$4,$5,$6,'भुगतान लंबित','Razorpay','pending',$7,$8::jsonb) RETURNING id`,
+      [String(customer_name).trim(), String(phone).replace(/\D/g, ''), String(address).trim(), village || '', total, deliveryFee, rpOrder.id, JSON.stringify(verifiedItems)]
+    );
+    await client.query('COMMIT');
+    res.status(201).json({ key_id: process.env.RAZORPAY_KEY_ID, razorpay_order_id: rpOrder.id, amount: amountPaise, currency: 'INR', order_id: localOrder.rows[0].id, total, delivery_fee: deliveryFee });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Razorpay create order error:', error);
+    res.status(400).json({ error: error.message || 'भुगतान ऑर्डर नहीं बन सका' });
+  } finally { client.release(); }
+});
+
+app.post('/api/payments/verify', async (req, res) => {
+  if (!razorpay) return res.status(503).json({ error: 'ऑनलाइन भुगतान अभी कॉन्फ़िगर नहीं है' });
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) return res.status(400).json({ error: 'भुगतान की जानकारी अधूरी है' });
+  const expected = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET).update(`${razorpay_order_id}|${razorpay_payment_id}`).digest('hex');
+  const a = Buffer.from(expected), b = Buffer.from(String(razorpay_signature));
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(400).json({ error: 'भुगतान सत्यापन विफल हुआ' });
+  let payment;
+  try {
+    payment = await razorpay.payments.fetch(razorpay_payment_id);
+    const expectedAmountForCapture = Math.round((Number((await pool.query('SELECT total + delivery_fee AS amount FROM orders WHERE razorpay_order_id=$1', [razorpay_order_id])).rows[0]?.amount || 0)) * 100);
+    if (payment.status === 'authorized' && expectedAmountForCapture > 0) {
+      await razorpay.payments.capture(razorpay_payment_id, expectedAmountForCapture, 'INR');
+      payment = await razorpay.payments.fetch(razorpay_payment_id);
+    }
+  } catch (error) { console.error('Razorpay fetch/capture payment error:', error); return res.status(400).json({ error: 'भुगतान की पुष्टि या कैप्चर नहीं हो सका' }); }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const found = await client.query('SELECT * FROM orders WHERE razorpay_order_id=$1 FOR UPDATE', [razorpay_order_id]);
+    if (!found.rowCount) throw new Error('ऑर्डर नहीं मिला');
+    const order = found.rows[0];
+    if (order.payment_status === 'paid') { await client.query('COMMIT'); return res.json({ success: true, order_id: order.id, already_paid: true }); }
+    const expectedAmount = Math.round((Number(order.total) + Number(order.delivery_fee)) * 100);
+    if (payment.order_id !== razorpay_order_id || Number(payment.amount) !== expectedAmount || payment.currency !== 'INR' || payment.status !== 'captured') throw new Error('भुगतान सफलतापूर्वक कैप्चर नहीं हुआ');
+    const items = Array.isArray(order.payment_items) ? order.payment_items : [];
+    for (const item of items) {
+      const product = await client.query('SELECT id, name, stock FROM products WHERE id=$1 AND active=1 FOR UPDATE', [item.id]);
+      if (!product.rowCount || Number(product.rows[0].stock) < Number(item.quantity)) {
+        await client.query("UPDATE orders SET payment_status='stock_issue', status='भुगतान समस्या', razorpay_payment_id=$1, razorpay_signature=$2, updated_at=NOW() WHERE id=$3", [razorpay_payment_id, razorpay_signature, order.id]);
+        await client.query('COMMIT');
+        return res.status(409).json({ error: 'भुगतान प्राप्त हुआ, लेकिन सामान का स्टॉक उपलब्ध नहीं है। कृपया दुकान से संपर्क करें; रिफंड की जाँच करनी होगी।', order_id: order.id, payment_received: true });
+      }
+      await client.query(`INSERT INTO order_items (order_id, product_id, product_name, price, quantity, cost_price) VALUES ($1,$2,$3,$4,$5,$6)`, [order.id, item.id, item.name, item.price, item.quantity, item.cost_price || 0]);
+      await client.query('UPDATE products SET stock=stock-$1 WHERE id=$2', [item.quantity, item.id]);
+    }
+    await client.query("UPDATE orders SET payment_status='paid', status='नया', razorpay_payment_id=$1, razorpay_signature=$2, updated_at=NOW() WHERE id=$3", [razorpay_payment_id, razorpay_signature, order.id]);
+    await client.query('COMMIT');
+    sendPushToAdmins(order.id).catch(error => console.error('Push notification failed:', error));
+    res.json({ success: true, order_id: order.id, message: 'भुगतान सत्यापित और ऑर्डर पक्का हो गया' });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Razorpay verification error:', error);
+    res.status(400).json({ error: error.message || 'भुगतान सत्यापित नहीं हो सका' });
+  } finally { client.release(); }
 });
 
 app.post('/api/orders', async (req, res) => {
@@ -449,44 +546,44 @@ app.get('/api/admin/stats', requireAdmin, async (req, res) => {
     const result = await pool.query(`
       SELECT
         COUNT(*) FILTER (
-          WHERE created_at::date = CURRENT_DATE
+          WHERE created_at::date = CURRENT_DATE AND COALESCE(payment_status, '') NOT IN ('pending','stock_issue')
         ) AS today_orders,
 
         COALESCE(
           SUM(total + delivery_fee) FILTER (
-            WHERE created_at::date = CURRENT_DATE
+            WHERE created_at::date = CURRENT_DATE AND COALESCE(payment_status, '') NOT IN ('pending','stock_issue')
           ), 0
         ) AS today_sales,
 
         COUNT(*) FILTER (
-          WHERE created_at >= date_trunc('week', CURRENT_DATE)
+          WHERE created_at >= date_trunc('week', CURRENT_DATE) AND COALESCE(payment_status, '') NOT IN ('pending','stock_issue')
         ) AS weekly_orders,
 
         COALESCE(
           SUM(total + delivery_fee) FILTER (
-            WHERE created_at >= date_trunc('week', CURRENT_DATE)
+            WHERE created_at >= date_trunc('week', CURRENT_DATE) AND COALESCE(payment_status, '') NOT IN ('pending','stock_issue')
           ), 0
         ) AS weekly_sales,
 
         COUNT(*) FILTER (
-          WHERE created_at >= date_trunc('month', CURRENT_DATE)
+          WHERE created_at >= date_trunc('month', CURRENT_DATE) AND COALESCE(payment_status, '') NOT IN ('pending','stock_issue')
         ) AS monthly_orders,
 
         COALESCE(
           SUM(total + delivery_fee) FILTER (
-            WHERE created_at >= date_trunc('month', CURRENT_DATE)
+            WHERE created_at >= date_trunc('month', CURRENT_DATE) AND COALESCE(payment_status, '') NOT IN ('pending','stock_issue')
           ), 0
         ) AS monthly_sales,
-COUNT(*) FILTER (WHERE status = 'नया') AS new_status_orders,
-COUNT(*) FILTER (WHERE status = 'स्वीकार') AS accepted_orders,
-COUNT(*) FILTER (WHERE status = 'तैयार') AS ready_orders,
-COUNT(*) FILTER (WHERE status = 'रास्ते में') AS on_the_way_orders,
-COUNT(*) FILTER (WHERE status = 'डिलीवर') AS delivered_orders,
-COUNT(*) FILTER (WHERE status = 'रद्द') AS cancelled_orders,
-        COUNT(*) AS total_orders,
+COUNT(*) FILTER (WHERE COALESCE(payment_status, '') NOT IN ('pending','stock_issue') AND status = 'नया') AS new_status_orders,
+COUNT(*) FILTER (WHERE COALESCE(payment_status, '') NOT IN ('pending','stock_issue') AND status = 'स्वीकार') AS accepted_orders,
+COUNT(*) FILTER (WHERE COALESCE(payment_status, '') NOT IN ('pending','stock_issue') AND status = 'तैयार') AS ready_orders,
+COUNT(*) FILTER (WHERE COALESCE(payment_status, '') NOT IN ('pending','stock_issue') AND status = 'रास्ते में') AS on_the_way_orders,
+COUNT(*) FILTER (WHERE COALESCE(payment_status, '') NOT IN ('pending','stock_issue') AND status = 'डिलीवर') AS delivered_orders,
+COUNT(*) FILTER (WHERE COALESCE(payment_status, '') NOT IN ('pending','stock_issue') AND status = 'रद्द') AS cancelled_orders,
+        COUNT(*) FILTER (WHERE COALESCE(payment_status, '') NOT IN ('pending','stock_issue')) AS total_orders,
 
         COALESCE(
-          SUM(total + delivery_fee), 0
+          SUM(total + delivery_fee) FILTER (WHERE COALESCE(payment_status, '') NOT IN ('pending','stock_issue')), 0
         ) AS total_sales
 
       FROM orders
@@ -502,7 +599,7 @@ COUNT(*) FILTER (WHERE status = 'रद्द') AS cancelled_orders,
     INTERVAL '1 day'
   ) AS d(day)
   LEFT JOIN orders o
-    ON o.created_at::date = d.day::date
+    ON o.created_at::date = d.day::date AND COALESCE(o.payment_status, '') NOT IN ('pending','stock_issue')
   GROUP BY d.day
   ORDER BY d.day
 `);
@@ -536,7 +633,7 @@ app.get('/api/admin/monthly-profit', requireAdmin, async (req, res) => {
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       LEFT JOIN products p ON p.id = oi.product_id
-      WHERE o.status != 'रद्द'
+      WHERE o.status != 'रद्द' AND COALESCE(o.payment_status, '') NOT IN ('pending','stock_issue')
       GROUP BY DATE_TRUNC('month', o.created_at)
       ORDER BY DATE_TRUNC('month', o.created_at)
     `);
@@ -576,7 +673,7 @@ app.get('/api/admin/profit-range', requireAdmin, async (req, res) => {
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       LEFT JOIN products p ON p.id = oi.product_id
-      WHERE o.status != 'रद्द'
+      WHERE o.status != 'रद्द' AND COALESCE(o.payment_status, '') NOT IN ('pending','stock_issue')
         AND o.created_at >= $1::date
         AND o.created_at < ($2::date + INTERVAL '1 day')
     `, [from, to]);
@@ -611,7 +708,7 @@ app.get('/api/admin/profit-by-date', requireAdmin, async (req, res) => {
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       LEFT JOIN products p ON p.id = oi.product_id
-      WHERE o.status != 'रद्द'
+      WHERE o.status != 'रद्द' AND COALESCE(o.payment_status, '') NOT IN ('pending','stock_issue')
         AND o.created_at >= $1::date
         AND o.created_at < ($1::date + INTERVAL '1 day')
     `, [date]);
@@ -636,7 +733,7 @@ app.get('/api/admin/profit', requireAdmin, async (req, res) => {
       FROM order_items oi
 JOIN orders o ON o.id = oi.order_id
 LEFT JOIN products p ON p.id = oi.product_id
-      WHERE o.status != 'रद्द'
+      WHERE o.status != 'रद्द' AND COALESCE(o.payment_status, '') NOT IN ('pending','stock_issue')
     `);
 const dailyProfit = await pool.query(`
   SELECT
@@ -652,7 +749,7 @@ const dailyProfit = await pool.query(`
   FROM order_items oi
   JOIN orders o ON o.id = oi.order_id
   LEFT JOIN products p ON p.id = oi.product_id
-  WHERE o.status != 'रद्द'
+  WHERE o.status != 'रद्द' AND COALESCE(o.payment_status, '') NOT IN ('pending','stock_issue')
     AND o.created_at >= CURRENT_DATE
 `);
 
@@ -670,7 +767,7 @@ const weeklyProfit = await pool.query(`
   FROM order_items oi
   JOIN orders o ON o.id = oi.order_id
   LEFT JOIN products p ON p.id = oi.product_id
-  WHERE o.status != 'रद्द'
+  WHERE o.status != 'रद्द' AND COALESCE(o.payment_status, '') NOT IN ('pending','stock_issue')
     AND o.created_at >= DATE_TRUNC('week', CURRENT_DATE)
 `);
 
@@ -688,7 +785,7 @@ const monthlyProfit = await pool.query(`
   FROM order_items oi
   JOIN orders o ON o.id = oi.order_id
   LEFT JOIN products p ON p.id = oi.product_id
-  WHERE o.status != 'रद्द'
+  WHERE o.status != 'रद्द' AND COALESCE(o.payment_status, '') NOT IN ('pending','stock_issue')
     AND o.created_at >= DATE_TRUNC('month', CURRENT_DATE)
 `);
     const products = await pool.query(`
@@ -701,7 +798,7 @@ const monthlyProfit = await pool.query(`
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       LEFT JOIN products p ON p.id = oi.product_id
-      WHERE o.status != 'रद्द'
+      WHERE o.status != 'रद्द' AND COALESCE(o.payment_status, '') NOT IN ('pending','stock_issue')
       GROUP BY oi.product_name
       ORDER BY gross_profit DESC
     `);
