@@ -103,7 +103,7 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
 <textarea id="address" placeholder="पूरा पता" required></textarea>
 <input id="village" placeholder="गाँव / मोहल्ला" required>
 <div class="payment-choice" style="margin:12px 0;padding:12px;border:1px solid #ddd;border-radius:8px">
-  <b>भुगतान का तरीका (सामान मिलने पर)</b>
+  <b>भुगतान का तरीका चुनें</b>
   <label style="display:block;margin:10px 0">
     <input type="radio" name="payment_method" value="Cash on Delivery" checked style="width:auto;margin-right:8px">
     नकद भुगतान (Cash)
@@ -112,7 +112,11 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
     <input type="radio" name="payment_method" value="UPI on Delivery" style="width:auto;margin-right:8px">
     UPI भुगतान (डिलीवरी के समय)
   </label>
-  <small>UPI चुनने पर सामान मिलने के समय UPI ऐप से भुगतान करें। UPI ID: <b>9827025021-7@ybl</b></small>
+  <label style="display:block;margin:10px 0">
+    <input type="radio" name="payment_method" value="Razorpay Online Payment" style="width:auto;margin-right:8px">
+    ऑनलाइन भुगतान (UPI / कार्ड / नेट बैंकिंग) – Razorpay
+  </label>
+  <small>UPI चुनने पर सामान मिलने के समय भुगतान करें। ऑनलाइन भुगतान Razorpay के सुरक्षित पेज पर होगा।</small>
 </div>
 <button type="submit">ऑर्डर WhatsApp पर भेजें</button>
 </form>
@@ -122,6 +126,7 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
 <button class="whatsapp-cta" type="button" onclick="document.getElementById('orderForm').scrollIntoView({behavior:'smooth'})">☏ &nbsp; WhatsApp से ऑर्डर करें</button>
 <footer>जय इंटरप्राइजेस | धन्यवाद 🙏</footer>
 
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
 let products=[];
 let cart={};
@@ -300,104 +305,57 @@ bill.textContent=`सामान: ₹${total.toFixed(2)} | डिलीवर�
 
 document.getElementById('orderForm').addEventListener('submit',async function(e){
 e.preventDefault();
-
 const ids=Object.keys(cart);
 const messageBox=document.getElementById('message');
-
-if(!ids.length){
-messageBox.textContent='कृपया पहले सामान कार्ट में जोड़ें।';
-return;
+if(!ids.length){messageBox.textContent='कृपया पहले सामान कार्ट में जोड़ें।';return;}
+const items=ids.map(id=>({product_id:Number(id),quantity:Number(cart[id])}));
+for(const id of ids){
+  const p=products.find(x=>Number(x.id)===Number(id)); const qty=Number(cart[id]);
+  if(!p || Number(p.stock)<=0){messageBox.textContent=`${p?p.name:'यह सामान'} का स्टॉक समाप्त है।`;return;}
+  if(qty>Number(p.stock)){messageBox.textContent=`${p.name} का केवल ${p.stock} नग स्टॉक उपलब्ध है।`;return;}
 }
-
-const items=ids.map(id=>({
-product_id:Number(id),
-quantity:Number(cart[id])
-}));
-// स्टॉक की जाँच
-for (const id of ids) {
-  const p = products.find(x => Number(x.id) === Number(id));
-  const qty = Number(cart[id]);
-
-  if (!p || Number(p.stock) <= 0) {
-    messageBox.textContent = `${p ? p.name : 'यह सामान'} का स्टॉक समाप्त है।`;
-    return;
-  }
-
-  if (qty > Number(p.stock)) {
-    messageBox.textContent =
-      `${p.name} का केवल ${p.stock} नग स्टॉक उपलब्ध है।`;
-    return;
-  }
-}
-const total=ids.reduce((sum,id)=>{
-const p=products.find(x=>Number(x.id)===Number(id));
-return sum+(p?Number(p.price)*cart[id]:0);
-},0);
-
+const total=ids.reduce((sum,id)=>{const p=products.find(x=>Number(x.id)===Number(id));return sum+(p?Number(p.price)*cart[id]:0);},0);
 const name=document.getElementById('customer').value.trim();
 const phone=document.getElementById('phone').value.trim();
 const address=document.getElementById('address').value.trim();
 const village=document.getElementById('village').value.trim();
-
-const delivery=total>500?0:10;
-const grand=total+delivery;
-
-messageBox.textContent='ऑर्डर सेव हो रहा है...';
-
+const delivery=total>500?0:10; const grand=total+delivery;
+const selectedPayment=document.querySelector('input[name="payment_method"]:checked')?.value||'Cash on Delivery';
+messageBox.textContent='कृपया प्रतीक्षा करें...';
 try{
-const response=await fetch('/api/orders',{
-method:'POST',
-headers:{'Content-Type':'application/json'},
-body:JSON.stringify({
-customer_name:name,
-phone:phone,
-address:address,
-village:village,
-payment_method:document.querySelector('input[name="payment_method"]:checked')?.value || 'Cash on Delivery',
-items:items
-})
-});
-
-const result=await response.json();
-
-if(!response.ok){
-throw new Error(result.error||'ऑर्डर सेव नहीं हुआ');
-}
-
-const lines=ids.map(id=>{
-const p=products.find(x=>Number(x.id)===Number(id));
-return p?`${p.name} x ${cart[id]} = ₹${Number(p.price)*cart[id]}`:'';
-});
-
-const whatsappMessage=`नया ऑर्डर - जय इंटरप्राइजेस
-ऑर्डर नंबर: ${result.order_id}
-नाम: ${name}
-मोबाइल: ${phone}
-पता: ${address}
-गाँव: ${village}
-भुगतान का तरीका: ${document.querySelector('input[name="payment_method"]:checked')?.value === 'UPI on Delivery' ? 'UPI (सामान मिलने पर)' : 'नकद (सामान मिलने पर)'}
-UPI ID (यदि UPI चुना है): 9827025021-7@ybl
-
-${lines.join('\n')}
-
-सामान: ₹${total}
-डिलीवरी: ₹${delivery}
-कुल राशि: ₹${grand}`;
-
-window.open('https://wa.me/917389253333?text='+encodeURIComponent(whatsappMessage),'_blank');
-
-const selectedPayment = document.querySelector('input[name="payment_method"]:checked')?.value || 'Cash on Delivery';
-messageBox.innerHTML = selectedPayment === 'UPI on Delivery'
-  ? `ऑर्डर नंबर ${safe(result.order_id)} सफलतापूर्वक सेव हो गया। भुगतान सामान मिलने पर UPI से करें। UPI ID: <b>9827025021-7@ybl</b>। धन्यवाद!`
-  : `ऑर्डर नंबर ${safe(result.order_id)} सफलतापूर्वक सेव हो गया। भुगतान सामान मिलने पर नकद करें। धन्यवाद!`;
-
-cart={};
-showCart();
-document.getElementById('orderForm').reset();
-
-}catch(error){
-messageBox.textContent='ऑर्डर सेव नहीं हुआ: '+error.message;
-}
+  if(selectedPayment==='Razorpay Online Payment'){
+    if(typeof Razorpay==='undefined') throw new Error('भुगतान विंडो लोड नहीं हुई। इंटरनेट जाँचें और दोबारा प्रयास करें।');
+    const createResponse=await fetch('/api/payments/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customer_name:name,phone,address,village,items})});
+    const created=await createResponse.json();
+    if(!createResponse.ok) throw new Error(created.error||'भुगतान शुरू नहीं हो सका');
+    messageBox.textContent='Razorpay भुगतान विंडो खुल रही है...';
+    const options={key:created.key_id,amount:created.amount,currency:created.currency,name:'जय इंटरप्राइजेस',description:`ऑर्डर #${created.order_id}`,order_id:created.razorpay_order_id,handler:async function(paymentResult){
+      try{
+        messageBox.textContent='भुगतान सत्यापित किया जा रहा है...';
+        const verifyResponse=await fetch('/api/payments/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(paymentResult)});
+        const verified=await verifyResponse.json();
+        if(!verifyResponse.ok) throw new Error(verified.error||'भुगतान सत्यापित नहीं हुआ');
+        const lines=ids.map(id=>{const p=products.find(x=>Number(x.id)===Number(id));return p?`${p.name} x ${cart[id]} = ₹${Number(p.price)*cart[id]}`:'';});
+        const wa=`नया ऑनलाइन भुगतान ऑर्डर - जय इंटरप्राइजेस\nऑर्डर नंबर: ${verified.order_id}\nनाम: ${name}\nमोबाइल: ${phone}\nपता: ${address}\nगाँव: ${village}\nभुगतान: Razorpay सफल\n\n${lines.join('\n')}\n\nसामान: ₹${total}\nडिलीवरी: ₹${delivery}\nकुल राशि: ₹${grand}`;
+        window.open('https://wa.me/917389253333?text='+encodeURIComponent(wa),'_blank');
+        messageBox.textContent=`भुगतान सफल! आपका ऑर्डर नंबर ${verified.order_id} है। धन्यवाद!`;
+        cart={};showCart();document.getElementById('orderForm').reset();loadProducts();
+      }catch(err){messageBox.textContent='भुगतान की पुष्टि में समस्या: '+err.message+' कृपया ऑर्डर नंबर '+created.order_id+' सुरक्षित रखें और दुकान से संपर्क करें।';}
+    },prefill:{name,contact:phone},theme:{color:'#0876f9'},modal:{ondismiss:function(){messageBox.textContent=`भुगतान पूरा नहीं हुआ। ऑर्डर #${created.order_id} अभी लंबित है; भुगतान दोबारा करने से पहले स्थिति जाँचें।`;}}};
+    const checkout=new Razorpay(options);
+    checkout.on('payment.failed',function(){messageBox.textContent='भुगतान असफल हुआ। आपका ऑर्डर अभी पक्का नहीं हुआ है। कृपया दोबारा प्रयास करें।';});
+    checkout.open();
+    return;
+  }
+  const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customer_name:name,phone,address,village,payment_method:selectedPayment,items})});
+  const result=await response.json(); if(!response.ok) throw new Error(result.error||'ऑर्डर सेव नहीं हुआ');
+  const lines=ids.map(id=>{const p=products.find(x=>Number(x.id)===Number(id));return p?`${p.name} x ${cart[id]} = ₹${Number(p.price)*cart[id]}`:'';});
+  const payLabel=selectedPayment==='UPI on Delivery'?'UPI (सामान मिलने पर)':'नकद (सामान मिलने पर)';
+  const whatsappMessage=`नया ऑर्डर - जय इंटरप्राइजेस\nऑर्डर नंबर: ${result.order_id}\nनाम: ${name}\nमोबाइल: ${phone}\nपता: ${address}\nगाँव: ${village}\nभुगतान का तरीका: ${payLabel}\n\n${lines.join('\n')}\n\nसामान: ₹${total}\nडिलीवरी: ₹${delivery}\nकुल राशि: ₹${grand}`;
+  window.open('https://wa.me/917389253333?text='+encodeURIComponent(whatsappMessage),'_blank');
+  messageBox.textContent=`ऑर्डर नंबर ${result.order_id} सफलतापूर्वक सेव हो गया। ${payLabel}। धन्यवाद!`;
+  cart={};showCart();document.getElementById('orderForm').reset();
+}catch(error){messageBox.textContent='ऑर्डर सेव नहीं हुआ: '+error.message;}
 });
 loadProducts();
   async function trackOrder(){
@@ -443,7 +401,8 @@ result.innerHTML = `
   <p>सामान की राशि: ₹${Number(data.total).toFixed(2)}</p>
   <p>डिलीवरी शुल्क: ₹${Number(data.delivery_fee).toFixed(2)}</p>
   <p>कुल राशि: ₹${(Number(data.total)+Number(data.delivery_fee)).toFixed(2)}</p>
-   <p>भुगतान का तरीका: ${safe(data.payment_method === 'UPI on Delivery' ? 'UPI (सामान मिलने पर)' : 'नकद (सामान मिलने पर)')}</p>
+   <p>भुगतान का तरीका: ${safe(data.payment_method === 'Razorpay' ? 'Razorpay ऑनलाइन' : data.payment_method === 'UPI on Delivery' ? 'UPI (सामान मिलने पर)' : 'नकद (सामान मिलने पर)')}</p>
+   ${data.payment_method === 'Razorpay' ? `<p>भुगतान स्थिति: ${safe(data.payment_status === 'paid' ? 'सफल' : data.payment_status === 'pending' ? 'लंबित' : 'जाँच आवश्यक')}</p>` : ''}
    ${data.payment_method === 'UPI on Delivery' ? '<p>UPI ID: <b>9827025021-7@ybl</b></p>' : ''}
 `;
   }catch(e){
