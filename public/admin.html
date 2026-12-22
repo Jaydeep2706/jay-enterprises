@@ -731,7 +731,7 @@ if (knownNewOrderIds === null) {
 ${(Array.isArray(o.items) ? o.items : []).map(item =>
   `${escapeHtml(item.product_name)} × ${item.quantity} — ₹${item.price}`
 ).join('<br>') || 'सामान की जानकारी नहीं'}<br>
-        <b>कुल राशि:</b> ₹${o.total}<br>
+        <b>कुल राशि:</b> ₹${(Number(o.total) + Number(o.delivery_fee)).toFixed(2)}<br>
         <b>डिलीवरी:</b> ₹${o.delivery_fee}<br>
         <b>दिनांक:</b> ${new Date(o.created_at).toLocaleString('hi-IN')}<br>
         <b>स्थिति:</b>
