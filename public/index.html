@@ -48,6 +48,8 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
 .service-tile small{font-size:11px;color:#697386}
 .service-note{font-size:12px;line-height:1.55;color:#667085;background:#f7f8fa;padding:10px;border-radius:9px;margin:13px 0 0}
 @media(max-width:600px){.service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.service-tile{min-height:102px}}
+.product-modal[hidden]{display:none!important}.product-modal{position:fixed;inset:0;z-index:2000;background:#07152dcc;display:grid;place-items:center;padding:16px}.product-modal-card{position:relative;background:#fff;border-radius:18px;width:min(520px,100%);max-height:88vh;overflow:auto;padding:22px;box-shadow:0 15px 50px #0005}.modal-close{position:absolute;right:12px;top:12px;background:#e9eef6;color:#17345f;border-radius:50%;width:38px;height:38px;padding:0;font-size:20px}.modal-product-image{width:100%;height:220px;object-fit:contain;background:#f8fafc;border-radius:12px}.detail-btn{width:100%;margin-top:7px;background:#eaf1ff;color:#07377d;border:1px solid #bfd2f4}.product-stock.low{color:#b45309;font-weight:bold}.cart-item{align-items:center}.cart-item button{min-width:34px;padding:8px}.cart-remove{background:#fee2e2;color:#991b1b}.history-item{border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin:8px 0;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.history-item button{padding:8px 12px}details{padding:10px;border-bottom:1px solid #e5e7eb}summary{cursor:pointer;font-weight:800;color:#17345f}#savedCustomer{margin:10px 0;color:#334155}.shop-tools input:focus,.shop-tools select:focus,input:focus,textarea:focus{outline:2px solid #93c5fd;outline-offset:1px}
+@media(max-width:700px){.history-item{display:block}.history-item button{margin-top:8px}}
 </style>
 
 </head>
@@ -59,7 +61,7 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
     <p class="tagline">सभी के लिए, हर समय</p>
     <p>📍 शिव मंदिर के पास, बंडोल, सिवनी</p>
   </div>
-  <div class="header-actions" aria-label="शॉपिंग कार्ट">🛒</div>
+  <div class="header-actions" aria-label="शॉपिंग कार्ट"><button type="button" class="header-icon" onclick="document.getElementById('cartPanel').scrollIntoView({behavior:'smooth'})" aria-label="कार्ट खोलें">🛒<span class="cart-count" id="cartCount">0</span></button></div>
 </header>
 
 <section class="hero">
@@ -78,6 +80,11 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
     <option value="price-high">कीमत: अधिक से कम</option>
     <option value="name">नाम के अनुसार</option>
   </select>
+  <select id="stockFilter" aria-label="स्टॉक फिल्टर" onchange="showProducts()">
+    <option value="all">सभी सामान</option>
+    <option value="available">केवल उपलब्ध सामान</option>
+  </select>
+  <input id="maxPrice" type="number" min="0" inputmode="numeric" placeholder="अधिकतम कीमत ₹" aria-label="अधिकतम कीमत" oninput="showProducts()" style="flex:1;min-width:130px;padding:12px;border:1px solid #cbd5e1;border-radius:10px">
   <button type="button" id="favoritesFilter" onclick="toggleFavoritesFilter()">♡ पसंदीदा सामान</button>
 </div>
 <div class="delivery-banner">🎉 ₹500 से अधिक की खरीदारी पर डिलीवरी बिल्कुल मुफ्त! ₹500 तक केवल ₹10 डिलीवरी शुल्क।</div>
@@ -107,10 +114,22 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
   <p class="service-note">इन सेवाओं को सुरक्षित रूप से चालू करने के लिए अधिकृत बिल-पेमेंट और रिचार्ज सेवा प्रदाता से कनेक्शन आवश्यक है। कनेक्शन होने तक ये विकल्प जानकारी के लिए दिखाए जा रहे हैं; अभी भुगतान स्वीकार नहीं करते।</p>
 </section>
 
+<section class="panel" id="customerPanel">
+<h2>👤 ग्राहक सुविधा</h2>
+<p>अपना नाम, मोबाइल और पता इस मोबाइल/ब्राउज़र में सुरक्षित रखें, ताकि अगली खरीदारी में दोबारा न भरना पड़े। यह OTP वाला ऑनलाइन अकाउंट नहीं है।</p>
+<div id="savedCustomer"></div>
+<button type="button" onclick="saveCustomerProfileFromForm()">वर्तमान जानकारी सेव करें</button>
+<button type="button" onclick="clearCustomerProfile()" style="background:#64748b;margin-left:6px">सेव जानकारी हटाएँ</button>
+</section>
 <section class="panel" id="cartPanel">
 <h2>आपकी खरीदारी की टोकरी</h2>
 <div id="cart">अभी कोई सामान नहीं जोड़ा गया है।</div>
 <div id="bill" class="total"></div>
+</section>
+<section class="panel" id="orderHistoryPanel">
+<h2>🧾 आपके पिछले ऑर्डर</h2>
+<p>इस डिवाइस से किए गए ऑर्डर यहाँ दिखेंगे। पूरी स्थिति देखने के लिए ऑर्डर नंबर और मोबाइल से ट्रैक करें।</p>
+<div id="orderHistory">अभी कोई स्थानीय ऑर्डर इतिहास नहीं है।</div>
 </section>
 <section class="panel">
 <h2>📦 अपना ऑर्डर ट्रैक करें</h2>
@@ -126,9 +145,9 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
 <section class="panel">
 <h2>ऑर्डर की जानकारी</h2>
 <form id="orderForm">
-<input id="customer" placeholder="आपका नाम" required>
-<input id="phone" type="tel" placeholder="मोबाइल नंबर" required>
-<textarea id="address" placeholder="पूरा पता" required></textarea>
+<input id="customer" autocomplete="name" placeholder="आपका नाम" required>
+<input id="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="10 अंकों का मोबाइल नंबर" required>
+<textarea id="address" autocomplete="street-address" placeholder="पूरा पता" required></textarea>
 <input id="village" placeholder="गाँव / मोहल्ला" required>
 <div class="payment-choice" style="margin:12px 0;padding:12px;border:1px solid #ddd;border-radius:8px">
   <b>भुगतान का तरीका (सामान मिलने पर)</b>
@@ -147,8 +166,29 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
 <p id="message"></p>
 </section>
 </main>
+<div id="productModal" class="product-modal" role="dialog" aria-modal="true" aria-labelledby="modalProductName" hidden>
+  <div class="product-modal-card">
+    <button type="button" class="modal-close" onclick="closeProductDetails()" aria-label="बंद करें">✕</button>
+    <div id="modalProductContent"></div>
+  </div>
+</div>
 <button class="whatsapp-cta" type="button" onclick="document.getElementById('orderForm').scrollIntoView({behavior:'smooth'})">☏ &nbsp; WhatsApp से ऑर्डर करें</button>
-<footer>जय इंटरप्राइजेस | धन्यवाद 🙏</footer>
+<section class="panel" style="max-width:1160px;margin:18px auto">
+<h2>ℹ️ ग्राहक सहायता और जरूरी जानकारी</h2>
+<div class="service-grid">
+  <div class="service-tile"><span>🚚</span><b>डिलीवरी समय</b><small>सुबह 8 बजे से रात 9 बजे तक</small></div>
+  <div class="service-tile"><span>💸</span><b>डिलीवरी शुल्क</b><small>₹500 तक ₹10, ₹500 से अधिक मुफ्त</small></div>
+  <div class="service-tile"><span>📍</span><b>सेवा क्षेत्र</b><small>बंडोल एवं आसपास के गाँव</small></div>
+  <div class="service-tile"><span>💬</span><b>सहायता</b><small>WhatsApp पर संपर्क करें</small></div>
+</div>
+<h3>अक्सर पूछे जाने वाले सवाल</h3>
+<details><summary>मेरा ऑर्डर कैसे ट्रैक होगा?</summary><p>ऑर्डर सफल होने के बाद मिले ऑर्डर नंबर और उसी मोबाइल नंबर से ऊपर ट्रैकिंग सेक्शन में स्थिति देखें।</p></details>
+<details><summary>डिलीवरी शुल्क कितना है?</summary><p>सामान की राशि ₹500 या उससे कम होने पर ₹10 और ₹500 से अधिक होने पर डिलीवरी मुफ्त है।</p></details>
+<details><summary>भुगतान कैसे कर सकते हैं?</summary><p>फिलहाल सामान मिलने पर नकद या डिलीवरी के समय उपलब्ध UPI ऐप से भुगतान करें।</p></details>
+<details><summary>ऑर्डर में बदलाव या शिकायत कैसे करें?</summary><p>ऑर्डर नंबर के साथ WhatsApp सहायता पर संदेश भेजें।</p></details>
+<p class="service-note">ऑर्डर देने से पहले सामान, मात्रा, पता और कुल राशि जाँच लें। गलत/क्षतिग्रस्त सामान या शिकायत के लिए ऑर्डर नंबर सहित दुकान से संपर्क करें।</p>
+</section>
+<footer>जय इंटरप्राइजेस | आपकी अपनी ऑनलाइन दुकान | धन्यवाद 🙏</footer>
 <nav id="bottomNav" aria-label="मुख्य मेनू">
   <button type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})"><span>🏠</span>होम</button>
   <button type="button" onclick="document.getElementById('categories').scrollIntoView({behavior:'smooth'})"><span>🛍️</span>कैटेगरी</button>
@@ -160,6 +200,7 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
 <script>
 let products=[];
 let cart={};
+try{cart=JSON.parse(localStorage.getItem('jayCart')||'{}')||{};}catch(e){cart={};}
 let searchText='';
 let selectedCategory='';
 let favorites = new Set(JSON.parse(localStorage.getItem('jayFavorites') || '[]').map(Number));
@@ -171,13 +212,75 @@ return String(value??'').replace(/[&<>"']/g,c=>({
 }[c]));
 }
 
+function showProductDetails(id){
+  const p=products.find(x=>Number(x.id)===Number(id));
+  if(!p)return;
+  const content=document.getElementById('modalProductContent');
+  content.innerHTML=`${p.image?`<img class="modal-product-image" src="${safe(p.image)}" alt="${safe(p.name)}">`:'<div class="modal-product-image" style="display:grid;place-items:center;font-size:70px">🛍️</div>'}
+    <h2 id="modalProductName">${safe(p.name||'सामान')}</h2>
+    ${p.name_en?`<p>${safe(p.name_en)}</p>`:''}
+    <p class="price">₹${Number(p.price||0).toFixed(2)}</p>
+    <p>कैटेगरी: ${safe(p.category||productCategory(p))}</p>
+    <p>उपलब्ध स्टॉक: ${Number(p.stock)||0} नग</p>
+    <p>डिलीवरी: ₹500 से अधिक की खरीदारी पर मुफ्त; ₹500 तक ₹10।</p>
+    <button type="button" ${Number(p.stock)>0?'':'disabled'} onclick="addCart(${Number(p.id)});closeProductDetails()">कार्ट में जोड़ें</button>`;
+  const modal=document.getElementById('productModal');modal.hidden=false;
+}
+function closeProductDetails(){document.getElementById('productModal').hidden=true;}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeProductDetails();});
+document.getElementById('productModal')?.addEventListener('click',e=>{if(e.target.id==='productModal')closeProductDetails();});
+
+function saveCustomerProfile(data){
+  try{localStorage.setItem('jayCustomerProfile',JSON.stringify(data));}catch(e){}
+}
+function saveCustomerProfileFromForm(){
+  const data={name:document.getElementById('customer').value.trim(),phone:document.getElementById('phone').value.trim(),address:document.getElementById('address').value.trim(),village:document.getElementById('village').value.trim()};
+  if(!data.name||!/^\\d{10}$/.test(data.phone)||!data.address||!data.village){alert('कृपया नाम, सही 10 अंकों का मोबाइल, पूरा पता और गाँव भरें।');return;}
+  saveCustomerProfile(data);renderSavedCustomer();alert('आपकी जानकारी इसी डिवाइस में सेव हो गई है।');
+}
+function renderSavedCustomer(){
+  let data;try{data=JSON.parse(localStorage.getItem('jayCustomerProfile')||'null');}catch(e){}
+  const box=document.getElementById('savedCustomer');if(!box)return;
+  if(!data){box.textContent='अभी कोई ग्राहक जानकारी सेव नहीं है।';return;}
+  box.textContent=`सेव जानकारी: ${data.name} | ${data.phone} | ${data.address}, ${data.village}`;
+  for(const [id,key] of [['customer','name'],['phone','phone'],['address','address'],['village','village']]){
+    const el=document.getElementById(id);if(el&&!el.value)el.value=data[key]||'';
+  }
+}
+function clearCustomerProfile(){localStorage.removeItem('jayCustomerProfile');renderSavedCustomer();alert('इस डिवाइस में सेव ग्राहक जानकारी हटा दी गई।');}
+function saveLocalOrder(order){
+  let list=[];try{list=JSON.parse(localStorage.getItem('jayOrderHistory')||'[]');}catch(e){}
+  list.unshift(order);try{localStorage.setItem('jayOrderHistory',JSON.stringify(list.slice(0,20)));}catch(e){}
+}
+function renderOrderHistory(){
+  const box=document.getElementById('orderHistory');if(!box)return;
+  let list=[];try{list=JSON.parse(localStorage.getItem('jayOrderHistory')||'[]');}catch(e){}
+  if(!list.length){box.textContent='अभी कोई स्थानीय ऑर्डर इतिहास नहीं है।';return;}
+  box.innerHTML=list.map(o=>`<div class="history-item"><div><b>ऑर्डर #${safe(o.id)}</b><br><small>${safe(o.createdAt?new Date(o.createdAt).toLocaleString('hi-IN'):'')}</small><br>कुल: ₹${Number(o.total||0).toFixed(2)} | ${safe(o.status||'ऑर्डर प्राप्त')}</div><button type="button" onclick="prefillTrack('${safe(o.id)}','${safe(o.phone)}')">ऑर्डर ट्रैक करें</button></div>`).join('');
+}
+function prefillTrack(id,phone){
+  document.getElementById('trackOrderId').value=id;
+  document.getElementById('trackPhone').value=phone;
+  document.getElementById('trackOrderId').scrollIntoView({behavior:'smooth',block:'center'});
+  trackOrder();
+}
+
 async function loadProducts(){
 try{
 const response=await fetch('/api/products');
 if(!response.ok)throw new Error('लोड नहीं हुआ');
 products=await response.json();
 selectedCategory='';
+for(const id of Object.keys(cart)){
+  const p=products.find(x=>Number(x.id)===Number(id));
+  if(!p || Number(p.stock)<=0) delete cart[id];
+  else cart[id]=Math.min(Number(cart[id])||0,Number(p.stock));
+}
+saveCart();
 showProducts();
+showCart();
+renderOrderHistory();
+renderSavedCustomer();
 }catch(e){
 document.getElementById('products').textContent='सामान लोड नहीं हो सका। कृपया बाद में प्रयास करें।';
 }
@@ -255,7 +358,11 @@ function showProducts(){
     const matchesSearch = !searchText || searchBlob.includes(searchText);
     const matchesCategory = !selectedCategory || productCategory(p) === selectedCategory;
     const matchesFavorite = !showOnlyFavorites || favorites.has(Number(p.id));
-    return matchesSearch && matchesCategory && matchesFavorite;
+    const stockMode=document.getElementById('stockFilter')?.value||'all';
+    const matchesStock=stockMode!=='available'||Number(p.stock)>0;
+    const maxPrice=Number(document.getElementById('maxPrice')?.value||0);
+    const matchesPrice=!maxPrice||Number(p.price)<=maxPrice;
+    return matchesSearch && matchesCategory && matchesFavorite && matchesStock && matchesPrice;
   });
   const sortMode=document.getElementById('sortProducts')?.value || 'latest';
   if(sortMode==='price-low') filtered.sort((a,b)=>Number(a.price)-Number(b.price));
@@ -298,6 +405,7 @@ function showProducts(){
                 : `<button class="add-cart-btn" disabled>स्टॉक समाप्त</button>`
               }
             </div>
+            <button type="button" class="detail-btn" onclick="showProductDetails(${Number(p.id)})">विवरण देखें</button>
           </div>
         </div>
       `).join('')}
@@ -321,15 +429,20 @@ function showProducts(){
   }
 
   cart[id] = currentQty + 1;
-
+  saveCart();
   showCart();
 
   document.getElementById('message').textContent =
     product.name + ' कार्ट में जोड़ दिया गया।';
   }
+function saveCart(){try{localStorage.setItem('jayCart',JSON.stringify(cart));}catch(e){}}
 function changeQty(id,change){
-cart[id]=(cart[id]||0)+change;
-if(cart[id]<=0)delete cart[id];
+const p=products.find(x=>Number(x.id)===Number(id));
+const next=(Number(cart[id])||0)+change;
+if(next<=0)delete cart[id];
+else if(p && next<=Number(p.stock))cart[id]=next;
+else {alert('उपलब्ध स्टॉक से अधिक मात्रा नहीं जोड़ सकते।');return;}
+saveCart();
 showCart();
 }
 
@@ -358,7 +471,7 @@ return `<div class="cart-item">
 </span></div>`;
 }).join('');
 const delivery=total>500?0:10;
-bill.textContent=`सामान: ₹${total.toFixed(2)} | डिलीवरी: ₹${delivery} | कुल: ₹${(total+delivery).toFixed(2)}`;
+bill.innerHTML=`सामान: ₹${total.toFixed(2)}<br>डिलीवरी: ₹${delivery===0?'मुफ्त':'₹'+delivery}<br><strong>कुल राशि: ₹${(total+delivery).toFixed(2)}</strong><br><small>${total>500?'🎉 आपकी डिलीवरी मुफ्त है!':'₹'+(501-total).toFixed(2)+' की और खरीदारी पर डिलीवरी मुफ्त होगी।'}</small>`;
 }
 
 document.getElementById('orderForm').addEventListener('submit',async function(e){
@@ -401,6 +514,10 @@ const name=document.getElementById('customer').value.trim();
 const phone=document.getElementById('phone').value.trim();
 const address=document.getElementById('address').value.trim();
 const village=document.getElementById('village').value.trim();
+if(!/^\\d{10}$/.test(phone)){
+  messageBox.textContent='कृपया 10 अंकों का सही मोबाइल नंबर भरें।';
+  return;
+}
 
 const delivery=total>500?0:10;
 const grand=total+delivery;
@@ -448,18 +565,26 @@ ${lines.join('\n')}
 window.open('https://wa.me/917389253333?text='+encodeURIComponent(whatsappMessage),'_blank');
 
 const selectedPayment = document.querySelector('input[name="payment_method"]:checked')?.value || 'Cash on Delivery';
+saveCustomerProfile({name,phone,address,village});
+saveLocalOrder({id:result.order_id,name,phone,total:grand,createdAt:new Date().toISOString(),status:'ऑर्डर प्राप्त'});
 messageBox.innerHTML = selectedPayment === 'UPI on Delivery'
   ? `ऑर्डर नंबर ${safe(result.order_id)} सफलतापूर्वक सेव हो गया। भुगतान सामान मिलने पर UPI ऐप से करें। भुगतान विवरण डिलीवरी के समय दुकान से प्राप्त करें। धन्यवाद!`
   : `ऑर्डर नंबर ${safe(result.order_id)} सफलतापूर्वक सेव हो गया। भुगतान सामान मिलने पर नकद करें। धन्यवाद!`;
 
 cart={};
+saveCart();
 showCart();
 document.getElementById('orderForm').reset();
+renderSavedCustomer();
+renderOrderHistory();
 
 }catch(error){
 messageBox.textContent='ऑर्डर सेव नहीं हुआ: '+error.message;
 }
 });
+renderSavedCustomer();
+renderOrderHistory();
+showCart();
 loadProducts();
   async function trackOrder(){
   const id = document.getElementById('trackOrderId').value.trim();
