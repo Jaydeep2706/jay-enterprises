@@ -162,8 +162,12 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
 </section>
 <section class="panel" id="orderHistoryPanel">
 <h2>🧾 आपके पिछले ऑर्डर</h2>
-<p>इस डिवाइस से किए गए ऑर्डर यहाँ दिखेंगे। पूरी स्थिति देखने के लिए ऑर्डर नंबर और मोबाइल से ट्रैक करें।</p>
-<div id="orderHistory">अभी कोई स्थानीय ऑर्डर इतिहास नहीं है।</div>
+<p>अपना 10 अंकों का मोबाइल नंबर डालकर इस नंबर से किए गए सभी ऑर्डर, कुल ऑर्डर और खरीदारी का हिसाब देखें।</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+  <input id="historyPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर" style="flex:1;min-width:180px">
+  <button type="button" onclick="loadOrderHistory()">मेरे सभी ऑर्डर देखें</button>
+</div>
+<div id="orderHistory">मोबाइल नंबर भरकर अपने सभी ऑर्डर देखें।</div>
 </section>
 <section class="panel" id="trackPanel">
 <h2>📦 अपना ऑर्डर ट्रैक करें</h2>
@@ -287,11 +291,49 @@ function saveLocalOrder(order){
   let list=[];try{list=JSON.parse(localStorage.getItem('jayOrderHistory')||'[]');}catch(e){}
   list.unshift(order);try{localStorage.setItem('jayOrderHistory',JSON.stringify(list.slice(0,20)));}catch(e){}
 }
-function renderOrderHistory(){
+async function renderOrderHistory(){
   const box=document.getElementById('orderHistory');if(!box)return;
-  let list=[];try{list=JSON.parse(localStorage.getItem('jayOrderHistory')||'[]');}catch(e){}
-  if(!list.length){box.textContent='अभी कोई स्थानीय ऑर्डर इतिहास नहीं है।';return;}
-  box.innerHTML=list.map(o=>`<div class="history-item"><div><b>ऑर्डर #${safe(o.id)}</b><br><small>${safe(o.createdAt?new Date(o.createdAt).toLocaleString('hi-IN'):'')}</small><br>कुल: ₹${Number(o.total||0).toFixed(2)} | ${safe(o.status||'ऑर्डर प्राप्त')}</div><button type="button" onclick="prefillTrack('${safe(o.id)}','${safe(o.phone)}')">ऑर्डर ट्रैक करें</button></div>`).join('');
+  let profile;try{profile=JSON.parse(localStorage.getItem('jayCustomerProfile')||'null');}catch(e){}
+  const phoneInput=document.getElementById('historyPhone');
+  const phone=(phoneInput?.value||profile?.phone||'').replace(/\D/g,'');
+  if(phoneInput && !phoneInput.value && profile?.phone) phoneInput.value=profile.phone;
+  if(!/^\d{10}$/.test(phone)){
+    box.textContent='अपने 10 अंकों के मोबाइल नंबर से सभी ऑर्डर देखें।';
+    return;
+  }
+  box.textContent='आपके सभी ऑर्डर लोड हो रहे हैं...';
+  try{
+    const response=await fetch(`/api/orders/history?phone=${encodeURIComponent(phone)}`);
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.error||'ऑर्डर लोड नहीं हुए');
+    const x=data.summary||{};
+    const money=n=>`₹${Number(n||0).toFixed(2)}`;
+    const summary=`<div class="history-summary" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0">
+      <div class="history-item"><b>कुल ऑर्डर</b><h3>${Number(x.total_orders||0)}</h3></div>
+      <div class="history-item"><b>कुल खरीदारी</b><h3>${money(x.total_spent)}</h3><small>रद्द ऑर्डर शामिल नहीं</small></div>
+      <div class="history-item"><b>प्रोसेस में</b><h3>${Number(x.pending_orders||0)}</h3></div>
+      <div class="history-item"><b>डिलीवर</b><h3>${Number(x.delivered_orders||0)}</h3></div>
+      <div class="history-item"><b>रद्द</b><h3>${Number(x.cancelled_orders||0)}</h3></div>
+    </div>`;
+    if(!data.orders?.length){box.innerHTML=summary+'<p>इस मोबाइल नंबर से अभी कोई ऑर्डर नहीं मिला।</p>';return;}
+    const cards=data.orders.map(o=>{
+      const items=(o.items||[]).map(it=>`${safe(it.product_name)} × ${Number(it.quantity)} (${money(Number(it.price)*Number(it.quantity))})`).join('<br>');
+      const grand=Number(o.total||0)+Number(o.delivery_fee||0);
+      return `<div class="history-item" style="margin:10px 0;padding:12px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
+        <div><b>ऑर्डर #${safe(o.id)}</b><br><small>${o.created_at?new Date(o.created_at).toLocaleString('hi-IN'):''}</small>
+        <p style="margin:7px 0">${items||'सामान का विवरण उपलब्ध नहीं'}</p>
+        <b>सामान: ${money(o.total)} | डिलीवरी: ${money(o.delivery_fee)} | कुल: ${money(grand)}</b><br>
+        <b>स्थिति: ${safe(o.status||'नया')}</b></div>
+        <button type="button" style="margin-top:9px" onclick="prefillTrack('${safe(o.id)}','${safe(phone)}')">ऑर्डर ट्रैक करें</button>
+      </div>`;
+    }).join('');
+    box.innerHTML=summary+cards;
+  }catch(error){box.textContent='ऑर्डर हिस्ट्री नहीं खुली: '+error.message;}
+}
+function loadOrderHistory(){
+  const phone=document.getElementById('historyPhone')?.value.trim()||'';
+  if(!/^\d{10}$/.test(phone)){alert('कृपया 10 अंकों का सही मोबाइल नंबर भरें।');return;}
+  renderOrderHistory();
 }
 function prefillTrack(id,phone){
   document.getElementById('trackOrderId').value=id;
