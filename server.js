@@ -376,6 +376,47 @@ sendPushToAdmins(orderId).catch(error => {
   client.release();
 }
 });
+
+// ग्राहक के मोबाइल नंबर से उसके सभी ऑर्डर और कुल हिसाब
+app.get('/api/orders/history', async (req, res) => {
+  try {
+    const phone = String(req.query.phone || '').replace(/\D/g, '');
+    if (!/^\d{10}$/.test(phone)) {
+      return res.status(400).json({ error: 'सही 10 अंकों का मोबाइल नंबर भरें' });
+    }
+    const result = await pool.query(`
+      SELECT o.id, o.customer_name, o.phone, o.total, o.delivery_fee,
+             o.status, o.payment_method, o.created_at, o.updated_at,
+             COALESCE((
+               SELECT json_agg(json_build_object(
+                 'product_name', oi.product_name,
+                 'price', oi.price,
+                 'quantity', oi.quantity
+               ) ORDER BY oi.id)
+               FROM order_items oi WHERE oi.order_id = o.id
+             ), '[]'::json) AS items
+      FROM orders o
+      WHERE o.phone = $1
+      ORDER BY o.created_at DESC, o.id DESC
+    `, [phone]);
+
+    const orders = result.rows;
+    const activeOrders = orders.filter(o => o.status !== 'रद्द');
+    const summary = {
+      total_orders: orders.length,
+      active_orders: activeOrders.length,
+      delivered_orders: orders.filter(o => o.status === 'डिलीवर').length,
+      cancelled_orders: orders.filter(o => o.status === 'रद्द').length,
+      pending_orders: orders.filter(o => ['नया', 'स्वीकार', 'तैयार', 'रास्ते में'].includes(o.status)).length,
+      total_spent: activeOrders.reduce((sum, o) => sum + Number(o.total || 0) + Number(o.delivery_fee || 0), 0)
+    };
+    res.json({ summary, orders });
+  } catch (error) {
+    console.error('Customer order history error:', error.message);
+    res.status(500).json({ error: 'ऑर्डर हिस्ट्री लोड नहीं हो सकी' });
+  }
+});
+
 app.get('/api/orders/:id/status', async (req, res) => {
   try {
     const orderId = Number(req.params.id);
