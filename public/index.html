@@ -270,7 +270,7 @@ function saveCustomerProfile(data){
 }
 function saveCustomerProfileFromForm(){
   const data={name:document.getElementById('customer').value.trim(),phone:document.getElementById('phone').value.trim(),address:document.getElementById('address').value.trim(),village:document.getElementById('village').value.trim()};
-  if(!data.name||!/^\\d{10}$/.test(data.phone)||!data.address||!data.village){alert('कृपया नाम, सही 10 अंकों का मोबाइल, पूरा पता और गाँव भरें।');return;}
+  if(!data.name||!/^\d{10}$/.test(data.phone)||!data.address||!data.village){alert('कृपया नाम, सही 10 अंकों का मोबाइल, पूरा पता और गाँव भरें।');return;}
   saveCustomerProfile(data);renderSavedCustomer();alert('आपकी जानकारी इसी डिवाइस में सेव हो गई है।');
 }
 function renderSavedCustomer(){
@@ -579,7 +579,7 @@ const name=document.getElementById('customer').value.trim();
 const phone=document.getElementById('phone').value.trim();
 const address=document.getElementById('address').value.trim();
 const village=document.getElementById('village').value.trim();
-if(!/^\\d{10}$/.test(phone)){
+if(!/^\d{10}$/.test(phone)){
   messageBox.textContent='कृपया 10 अंकों का सही मोबाइल नंबर भरें।';
   return;
 }
