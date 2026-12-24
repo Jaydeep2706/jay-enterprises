@@ -43,6 +43,54 @@ canvas{max-width:100%}
  .notification-tools button{width:100%;min-width:0}
 }
 </style>
+<style>
+
+/* जय इंटरप्राइजेस एडमिन — प्रीमियम मोबाइल अनुभव */
+:root{--brand:#073b82;--brand2:#0875ed;--gold:#f4ad18;--ink:#172033;--muted:#64748b;--line:#e2eaf4;--bg:#f3f7fc}
+body{font-family:Arial,"Noto Sans Devanagari",sans-serif;background:linear-gradient(180deg,#eaf2ff 0,#f5f8fc 300px,#f3f6fb 100%);color:var(--ink);line-height:1.55}
+#dashboard{max-width:1180px}
+.admin-header{background:linear-gradient(120deg,#052b67,#0759b5 65%,#0a78d0);border:1px solid #ffffff40;position:relative;overflow:hidden}
+.admin-header:after{content:"";position:absolute;width:220px;height:220px;border:28px solid #ffffff12;border-radius:50%;right:-70px;top:-115px;pointer-events:none}
+.admin-logo{box-shadow:0 4px 18px #001a4540}
+.admin-nav{position:sticky;top:0;z-index:30;padding:8px;background:#f3f7fceF;backdrop-filter:blur(12px);border-radius:14px}
+.admin-nav button{box-shadow:0 4px 12px #102b5018;transition:transform .15s,filter .15s}
+.admin-nav button:active{transform:scale(.97)}
+.box{border:1px solid var(--line);box-shadow:0 7px 24px #173b6810;border-radius:18px}
+.panel.active{animation:panelIn .2s ease}
+@keyframes panelIn{from{opacity:.75;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.reportPanel h3,.inventoryPanel h3,.ordersPanel h3{color:var(--brand);border-bottom:2px solid #e8eef7;padding-bottom:10px}
+.reportPanel h4{color:#344b6b}
+.reportPanel p{background:#f7faff;border:1px solid #e8eef7;border-radius:10px;padding:9px 12px;margin:6px 0}
+.reportPanel p b{color:#0754b5;font-variant-numeric:tabular-nums}
+#profitSales,#profitCost,#grossProfit{font-size:21px}
+.item{background:#fff;border:1px solid #e6edf6!important;border-radius:14px!important;padding:14px!important;margin:10px 0!important;box-shadow:0 3px 12px #102b5009}
+.item h3{margin:0 0 8px;color:#073b82}
+input,select{border-color:#d4dfed;box-shadow:0 1px 2px #102b5008}
+input:focus,select:focus{outline:3px solid #0875ed22;border-color:#0875ed}
+button{background:linear-gradient(135deg,#0875ed,#06489c);box-shadow:0 3px 9px #06489c20;transition:filter .15s}
+button:hover{filter:brightness(1.05)}
+button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.notification-tools{border:1px solid var(--line);box-shadow:0 5px 18px #173b680a}
+#status,#newOrderNotice{padding:8px 12px;border-radius:10px}
+#newOrderNotice:not(:empty){background:#eaf8ee;border:1px solid #b9e5c4}
+.admin-tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.admin-tools button{margin:0}
+.list-search{margin:10px 0 14px!important;background:#f8fbff}
+#lowStock .item{border-left:4px solid #e69a14!important}
+#orders .item{border-left:4px solid #0875ed!important}
+#products .item{border-left:4px solid #f4ad18!important}
+@media(max-width:650px){
+ body{padding:6px}
+ .box{padding:12px;margin:8px auto}
+ .admin-header{border-radius:14px}
+ .admin-nav{top:0;gap:6px;padding:6px}
+ .admin-nav button{font-size:14px;min-height:54px;padding:8px 5px}
+ .admin-tools{grid-template-columns:1fr}
+ .reportPanel p{font-size:14px}
+ .item{padding:12px!important}
+}
+
+</style>
 </head>
 <body>
 <div class="box" id="login">
@@ -66,6 +114,10 @@ canvas{max-width:100%}
   <button class="nav-orders" type="button" onclick="showPanel('ordersPanel'); loadOrders()">🛒 ऑर्डर (<span id="newOrderCount">0</span>)</button>
   <button class="nav-logout" type="button" onclick="logout()">↪ लॉगआउट</button>
 </nav>
+<div class="admin-tools">
+  <button type="button" onclick="refreshDashboard()">🔄 सभी रिपोर्ट अपडेट करें</button>
+  <button type="button" onclick="showPanel('ordersPanel');loadOrders()">🛒 नए ऑर्डर देखें</button>
+</div>
 <div class="notification-tools">
   <button type="button" onclick="enableOrderSound()">🔔 आवाज़ चालू करें</button>
   <button class="push-button" type="button" onclick="enablePushNotifications()">📲 मोबाइल Notification चालू करें</button>
@@ -211,16 +263,33 @@ canvas{max-width:100%}
 </div>
 <div class="box panel inventoryPanel">
 <h3>सामान की सूची</h3>
+<input class="list-search" id="productSearch" type="search" placeholder="🔎 सामान का नाम खोजें..." oninput="filterAdminList('products',this.value)">
 <div id="products"></div>
 </div>
 
 <div class="box panel ordersPanel">
 <h3>ग्राहकों के ऑर्डर</h3>
+<input class="list-search" id="orderSearch" type="search" placeholder="🔎 ऑर्डर नंबर, ग्राहक, मोबाइल या गाँव खोजें..." oninput="filterAdminList('orders',this.value)">
 <div id="orders"></div>
 </div>
 </div>
 <script>
 const $ = id => document.getElementById(id);
+
+function filterAdminList(containerId, query){
+  const root=$(containerId);
+  if(!root)return;
+  const q=String(query||'').trim().toLocaleLowerCase('hi-IN');
+  root.querySelectorAll('.item').forEach(item=>{
+    item.style.display=!q||item.textContent.toLocaleLowerCase('hi-IN').includes(q)?'':'none';
+  });
+}
+async function refreshDashboard(){
+  const status=$('status');
+  status.textContent='डैशबोर्ड अपडेट हो रहा है...';
+  await Promise.allSettled([loadStats(),loadTopProducts(),loadProfit(),loadMonthlyProfit(),loadProducts(),loadOrders()]);
+  status.textContent='रिपोर्ट और सूची अपडेट हो गई।';
+}
 function showPanel(panel) {
   document.querySelectorAll('.panel').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.' + panel).forEach(el => el.classList.add('active'));
@@ -724,7 +793,6 @@ if (knownNewOrderIds === null) {
         <h3>ऑर्डर नंबर: ${o.id}</h3>
         <b>ग्राहक:</b> ${escapeHtml(o.customer_name)}<br>
         <b>मोबाइल:</b> ${escapeHtml(o.phone)}<br>
-        <br>जाँच नंबर: ${JSON.stringify(o.phone)}
         <b>पता:</b> ${escapeHtml(o.address)}<br>
         <b>गाँव:</b> ${escapeHtml(o.village || '')}<br>
         <b>मँगाया गया सामान:</b><br>
@@ -742,6 +810,7 @@ ${(Array.isArray(o.items) ? o.items : []).map(item =>
         </select>
       </div>
     `).join('') || 'अभी कोई ऑर्डर नहीं है।';
+    if($('orderSearch')?.value) filterAdminList('orders',$('orderSearch').value);
 
   } catch(e) {
     $('orders').textContent = e.message;
@@ -794,9 +863,6 @@ const updateTime = new Date().toLocaleString('hi-IN');
 const waUrl = 'https://wa.me/' + number + '?text=' + encodeURIComponent(message);
 
 window.location.href = waUrl;
-    if(!wa){
-      alert('ऑर्डर अपडेट हो गया। WhatsApp खोलने के लिए पॉप-अप अनुमति दें।');
-    }
   } catch(e) {
     alert(e.message);
   }
@@ -810,18 +876,18 @@ async function checkLogin(){
     loadProducts();
     loadOrders();
     loadLowStock();
-    loadProducts();
-loadOrders();
+    loadStats();
+    loadTopProducts();
+    loadProfit();
+    loadMonthlyProfit();
 
-if (!window.orderPollingStarted) {
-  window.orderPollingStarted = true;
-
-  setInterval(() => {
-    loadOrders();
-  }, 20000);
-}
-
-loadLowStock();
+    if (!window.orderPollingStarted) {
+      window.orderPollingStarted = true;
+      setInterval(() => {
+        loadOrders();
+        loadStats();
+      }, 30000);
+    }
   } catch(e) {}
 }
 async function uploadProductImage(file) {
