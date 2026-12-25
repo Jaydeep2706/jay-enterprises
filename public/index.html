@@ -48,6 +48,7 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
 .feature-product button{width:100%;padding:8px 5px;font-size:12px}
 .offer-strip{display:flex;flex-direction:column;gap:4px;margin:10px 0;padding:13px 15px;border-radius:13px;background:linear-gradient(100deg,#fff4d8,#fffaf0);border:1px solid #f1d58a;color:#704b00}
 .offer-strip span{font-weight:900;color:#c05b00}.offer-strip small{color:#775f35}
+#featuredAdContent{display:grid;grid-template-columns:minmax(110px,220px) 1fr;gap:14px;align-items:center;background:#fff;border:1px solid #f1d58a;border-radius:15px;padding:14px;box-shadow:0 3px 12px #14213d12}#featuredAdContent img{width:100%;height:170px;object-fit:contain;background:#fff;border-radius:10px}#featuredAdContent h3{margin:4px 0;color:#07377d}#featuredAdContent .ad-price{font-size:22px;font-weight:900;color:#b45309;margin:8px 0}#featuredAdContent button{width:100%;margin-top:8px}@media(max-width:520px){#featuredAdContent{grid-template-columns:1fr;text-align:center}#featuredAdContent img{height:145px}}
 @media(max-width:650px){.feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shop-menu{top:80px}.feature-product img{height:82px}}
 </style>
 
@@ -68,44 +69,6 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
 @media(max-width:700px){.history-item{display:block}.history-item button{margin-top:8px}}
 </style>
 
-<style>
-
-/* प्रीमियम ग्राहक अनुभव */
-:root{--navy:#07377d;--gold:#f4b323;--surface:#fff;--soft:#f1f6ff}
-body{background:linear-gradient(180deg,#f3f7ff 0,#f8fafc 360px,#f5f7fb 100%);line-height:1.5}
-.shop-header{position:relative;z-index:20;min-height:112px;border-bottom-width:5px}
-.hero{background:radial-gradient(circle at 88% 20%,#fff8d9 0 9%,transparent 10%),linear-gradient(115deg,#e9f5ff,#cce8ff 55%,#a8d9f5);border-radius:24px}
-.hero:after{content:"🛵";opacity:.9}
-.panel,.feature-panel{border-radius:18px;box-shadow:0 8px 26px #153b7010}
-#search-row{border:1px solid #d8e3f2;box-shadow:0 5px 18px #17345f12}
-#search{border:0;min-height:52px}
-#search-button{background:linear-gradient(135deg,#0a73ee,#07377d)}
-#voiceSearchButton{border-radius:0;background:#eaf2ff;color:#07377d;border-left:1px solid #d8e3f2;padding:0 15px;font-size:20px}
-.voice-status{min-height:18px;margin:-8px 2px 8px;color:#52647d;font-size:12px}
-.product,.product-card{border:1px solid #e2e9f3;border-bottom:3px solid var(--gold);border-radius:17px;box-shadow:0 5px 16px #102b5010;transition:transform .18s ease,box-shadow .18s ease}
-.product:active{transform:scale(.985)}
-.product-photo{background:linear-gradient(180deg,#fff,#f8fbff)}
-.product-details .price{color:#0754b5}
-.product-stock{background:#f4f7fb;border-radius:20px;display:inline-block;padding:3px 9px}
-.add-cart-btn{background:linear-gradient(135deg,#0876f9,#0645a5)}
-.detail-btn{border-radius:9px}
-.address-tools{display:grid;grid-template-columns:1fr;gap:7px;margin:5px 0 12px}
-.address-tools label{font-size:13px;font-weight:800;color:#334b70}
-.address-tools select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;font-size:15px}
-.secondary-btn{background:#edf4ff;color:#07377d;border:1px solid #c9d9f2}
-.checkout-note{padding:10px 12px;background:#f0f7ff;border-radius:10px;color:#315276;font-size:13px}
-#message{font-weight:700;line-height:1.6}
-.history-reorder{background:#0b8b42;margin-top:8px}
-.empty-state{padding:20px;text-align:center;background:#f8fbff;border:1px dashed #cbd8e8;border-radius:12px;color:#52647d}
-@media(max-width:700px){
- .shop-header{position:relative}
- .hero{border-radius:17px}
- .product-grid{gap:10px!important}
- .product-photo{padding:8px}
- #voiceSearchButton{padding:0 12px}
-}
-
-</style>
 </head>
 <body>
 <header class="shop-header">
@@ -143,7 +106,7 @@ body{background:linear-gradient(180deg,#f3f7ff 0,#f8fafc 360px,#f5f7fb 100%);lin
   <h2>⭐ लोकप्रिय सामान</h2><div id="popularProducts" class="feature-grid"></div>
 </section>
 <h2>हमारे सामान</h2>
-<div id="search-row"><input id="search" type="search" placeholder="🔍 सामान खोजें... (हिंदी या English में)" oninput="searchProducts(this.value)" aria-label="सामान खोजें"><button id="voiceSearchButton" type="button" onclick="startVoiceSearch()" aria-label="बोलकर सामान खोजें" title="बोलकर सामान खोजें">🎙️</button><button id="search-button" type="button" onclick="searchProducts(document.getElementById('search').value)">खोजें</button></div><p id="voiceSearchStatus" class="voice-status" aria-live="polite"></p>
+<div id="search-row"><input id="search" type="search" placeholder="🔍 सामान खोजें... (हिंदी या English में)" oninput="searchProducts(this.value)"><button id="search-button" type="button" onclick="searchProducts(document.getElementById('search').value)">खोजें</button></div>
 <div class="shop-tools">
   <select id="sortProducts" aria-label="सामान क्रम से दिखाएँ" onchange="showProducts()">
     <option value="latest">नए सामान पहले</option>
@@ -159,7 +122,14 @@ body{background:linear-gradient(180deg,#f3f7ff 0,#f8fafc 360px,#f5f7fb 100%);lin
   <button type="button" id="favoritesFilter" onclick="toggleFavoritesFilter()">♡ पसंदीदा सामान</button>
 </div>
 <div class="delivery-banner">🎉 ₹500 से अधिक की खरीदारी पर डिलीवरी बिल्कुल मुफ्त! ₹500 तक केवल ₹10 डिलीवरी शुल्क।</div>
-<div class="offer-strip"><span>🔥 आज का खास ऑफर</span><strong>₹500 से अधिक की खरीदारी पर डिलीवरी मुफ्त</strong><small>छूट/ऑफर केवल वही दिखाए जाएँगे जो दुकान द्वारा वास्तव में लागू हों।</small></div>
+<section id="storePromotion" class="offer-strip" hidden aria-live="polite">
+  <span id="promotionTitle">🔥 आज का खास ऑफर</span>
+  <strong id="promotionDescription"></strong>
+</section>
+<section id="featuredAd" class="feature-panel" hidden>
+  <h2>🌟 आज का विशेष प्रोडक्ट</h2>
+  <div id="featuredAdContent"></div>
+</section>
 
 <div class="category-heading"><h3>कैटेगरी के अनुसार खरीदें</h3><span>सभी कैटेगरी देखने के लिए स्लाइड करें</span></div><div id="categories"></div>
 <div id="products" class="products">सामान लोड हो रहा है...</div>
@@ -224,7 +194,6 @@ body{background:linear-gradient(180deg,#f3f7ff 0,#f8fafc 360px,#f5f7fb 100%);lin
 <input id="customer" autocomplete="name" placeholder="आपका नाम" required>
 <input id="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="10 अंकों का मोबाइल नंबर" required>
 <textarea id="address" autocomplete="street-address" placeholder="पूरा पता" required></textarea>
-<div class="address-tools"><label for="savedAddressSelect">सेव किया हुआ पता चुनें</label><select id="savedAddressSelect" onchange="useSavedAddress(this.value)"><option value="">नया पता / पता चुनें</option></select><button type="button" class="secondary-btn" onclick="saveCurrentAddress()">📍 यह पता सेव करें</button></div>
 <input id="village" placeholder="गाँव / मोहल्ला" required>
 <div class="payment-choice" style="margin:12px 0;padding:12px;border:1px solid #ddd;border-radius:8px">
   <b>भुगतान का तरीका (सामान मिलने पर)</b>
@@ -240,8 +209,7 @@ body{background:linear-gradient(180deg,#f3f7ff 0,#f8fafc 360px,#f5f7fb 100%);lin
 </div>
 <button type="submit">ऑर्डर WhatsApp पर भेजें</button>
 </form>
-<p class="checkout-note">ऑर्डर भेजने से पहले सामान, मात्रा और पता जाँच लें। ऑर्डर मिलने के बाद दुकान से डिलीवरी की पुष्टि की जाएगी।</p>
-<p id="message" aria-live="polite"></p>
+<p id="message"></p>
 </section>
 </main>
 <div id="productModal" class="product-modal" role="dialog" aria-modal="true" aria-labelledby="modalProductName" hidden>
@@ -315,7 +283,7 @@ function saveCustomerProfile(data){
 function saveCustomerProfileFromForm(){
   const data={name:document.getElementById('customer').value.trim(),phone:document.getElementById('phone').value.trim(),address:document.getElementById('address').value.trim(),village:document.getElementById('village').value.trim()};
   if(!data.name||!/^\d{10}$/.test(data.phone)||!data.address||!data.village){alert('कृपया नाम, सही 10 अंकों का मोबाइल, पूरा पता और गाँव भरें।');return;}
-  saveCustomerProfile(data);renderSavedCustomer();renderSavedAddresses();alert('आपकी जानकारी इसी डिवाइस में सेव हो गई है।');
+  saveCustomerProfile(data);renderSavedCustomer();alert('आपकी जानकारी इसी डिवाइस में सेव हो गई है।');
 }
 function renderSavedCustomer(){
   let data;try{data=JSON.parse(localStorage.getItem('jayCustomerProfile')||'null');}catch(e){}
@@ -327,63 +295,6 @@ function renderSavedCustomer(){
   }
 }
 function clearCustomerProfile(){localStorage.removeItem('jayCustomerProfile');renderSavedCustomer();alert('इस डिवाइस में सेव ग्राहक जानकारी हटा दी गई।');}
-function getSavedAddresses(){
-  try{
-    const list=JSON.parse(localStorage.getItem('jaySavedAddresses')||'[]');
-    return Array.isArray(list)?list:[];
-  }catch(e){return [];}
-}
-function renderSavedAddresses(){
-  const select=document.getElementById('savedAddressSelect');
-  if(!select)return;
-  const current=select.value;
-  const list=getSavedAddresses();
-  select.innerHTML='<option value="">नया पता / पता चुनें</option>'+list.map((a,i)=>`<option value="${i}">${safe(a.label||a.village||'पता '+(i+1))} — ${safe(a.address)}</option>`).join('');
-  if(current && list[Number(current)])select.value=current;
-}
-function saveCurrentAddress(){
-  const address=document.getElementById('address').value.trim();
-  const village=document.getElementById('village').value.trim();
-  if(!address||!village){alert('पहले पूरा पता और गाँव / मोहल्ला भरें।');return;}
-  const list=getSavedAddresses();
-  const exists=list.some(a=>a.address===address&&a.village===village);
-  if(!exists){
-    list.unshift({label:village,address,village});
-    try{localStorage.setItem('jaySavedAddresses',JSON.stringify(list.slice(0,5)));}catch(e){}
-  }
-  renderSavedAddresses();
-  alert('यह पता इसी डिवाइस में सेव हो गया है।');
-}
-function useSavedAddress(index){
-  if(index==='')return;
-  const a=getSavedAddresses()[Number(index)];
-  if(!a)return;
-  document.getElementById('address').value=a.address||'';
-  document.getElementById('village').value=a.village||'';
-}
-function startVoiceSearch(){
-  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-  const status=document.getElementById('voiceSearchStatus');
-  if(!SpeechRecognition){
-    status.textContent='इस ब्राउज़र में बोलकर खोज उपलब्ध नहीं है। कृपया लिखकर खोजें।';
-    return;
-  }
-  const recognition=new SpeechRecognition();
-  recognition.lang='hi-IN';
-  recognition.interimResults=false;
-  recognition.maxAlternatives=1;
-  status.textContent='🎙️ सुन रहे हैं… अब सामान का नाम बोलें।';
-  recognition.onresult=(event)=>{
-    const spoken=event.results?.[0]?.[0]?.transcript||'';
-    document.getElementById('search').value=spoken;
-    searchProducts(spoken);
-    status.textContent=spoken?`आपकी खोज: ${spoken}`:'कुछ सुनाई नहीं दिया।';
-  };
-  recognition.onerror=()=>{status.textContent='आवाज़ समझ नहीं आई। दोबारा कोशिश करें या लिखकर खोजें।';};
-  recognition.onend=()=>{if(status.textContent.includes('सुन रहे हैं'))status.textContent='';};
-  try{recognition.start();}catch(e){status.textContent='माइक शुरू नहीं हो सका।';}
-}
-
 function saveLocalOrder(order){
   let list=[];try{list=JSON.parse(localStorage.getItem('jayOrderHistory')||'[]');}catch(e){}
   list.unshift(order);try{localStorage.setItem('jayOrderHistory',JSON.stringify(list.slice(0,20)));}catch(e){}
@@ -421,42 +332,11 @@ async function renderOrderHistory(){
         <p style="margin:7px 0">${items||'सामान का विवरण उपलब्ध नहीं'}</p>
         <b>सामान: ${money(o.total)} | डिलीवरी: ${money(o.delivery_fee)} | कुल: ${money(grand)}</b><br>
         <b>स्थिति: ${safe(o.status||'नया')}</b></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px"><button type="button" onclick="prefillTrack('${safe(o.id)}','${safe(phone)}')">ऑर्डर ट्रैक करें</button><button type="button" class="history-reorder" ${o.items?.length?'':'disabled title="इस पुराने ऑर्डर का सामान विवरण उपलब्ध नहीं है"'} onclick="reorderFromHistory(${Number(o.id)})">🔁 दोबारा ऑर्डर</button></div>
+        <button type="button" style="margin-top:9px" onclick="prefillTrack('${safe(o.id)}','${safe(phone)}')">ऑर्डर ट्रैक करें</button>
       </div>`;
     }).join('');
     box.innerHTML=summary+cards;
   }catch(error){box.textContent='ऑर्डर हिस्ट्री नहीं खुली: '+error.message;}
-}
-
-function reorderFromHistory(orderId){
-  const historyPhone=document.getElementById('historyPhone')?.value.trim()||'';
-  if(!/^\d{10}$/.test(historyPhone)){alert('पहले ऑर्डर हिस्ट्री मोबाइल नंबर से खोलें।');return;}
-  fetch(`/api/orders/history?phone=${encodeURIComponent(historyPhone)}`)
-    .then(r=>r.json().then(data=>({ok:r.ok,data})))
-    .then(({ok,data})=>{
-      if(!ok)throw new Error(data.error||'ऑर्डर विवरण नहीं मिला');
-      const order=(data.orders||[]).find(o=>Number(o.id)===Number(orderId));
-      if(!order||!Array.isArray(order.items)||!order.items.length){
-        alert('इस ऑर्डर का सामान विवरण उपलब्ध नहीं है, इसलिए दोबारा ऑर्डर नहीं जोड़ा जा सकता।');return;
-      }
-      let added=0,unavailable=[];
-      for(const item of order.items){
-        const p=products.find(x=>Number(x.id)===Number(item.product_id));
-        const qty=Number(item.quantity)||0;
-        if(!p||Number(p.stock)<=0){unavailable.push(item.product_name||'सामान');continue;}
-        const next=(Number(cart[p.id])||0)+qty;
-        if(next>Number(p.stock)){unavailable.push(`${p.name} (स्टॉक ${p.stock})`);continue;}
-        cart[p.id]=next;added++;
-      }
-      saveCart();showCart();
-      if(added){
-        document.getElementById('cartPanel').scrollIntoView({behavior:'smooth'});
-        alert(`${added} प्रकार के सामान कार्ट में जोड़ दिए गए।${unavailable.length?' उपलब्ध न होने/कम स्टॉक वाले सामान: '+unavailable.join(', '):''}`);
-      }else{
-        alert('पुराने ऑर्डर का कोई सामान अभी उपलब्ध स्टॉक में नहीं है।');
-      }
-    })
-    .catch(e=>alert('दोबारा ऑर्डर नहीं हो सका: '+e.message));
 }
 function loadOrderHistory(){
   const phone=document.getElementById('historyPhone')?.value.trim()||'';
@@ -481,6 +361,28 @@ function shopMenuGo(id){
 function featureCard(p){
   return `<article class="feature-product">${p.image?`<img src="${safe(p.image)}" alt="${safe(p.name)}" loading="lazy">`:'<div style="font-size:42px;padding:18px">🛍️</div>'}<b>${safe(p.name||'सामान')}</b><strong>₹${Number(p.price||0).toFixed(2)}</strong><button type="button" onclick="addCart(${Number(p.id)})" ${Number(p.stock)>0?'':'disabled'}>${Number(p.stock)>0?'🛒 कार्ट में जोड़ें':'स्टॉक समाप्त'}</button></article>`;
 }
+async function loadStorePromotion(){
+  try{
+    const response=await fetch('/api/storefront/promotion');
+    if(!response.ok) return;
+    const promo=await response.json();
+    const offer=document.getElementById('storePromotion');
+    const ad=document.getElementById('featuredAd');
+    if(!promo || !promo.enabled){offer.hidden=true;ad.hidden=true;return;}
+    const title=document.getElementById('promotionTitle');
+    const description=document.getElementById('promotionDescription');
+    title.textContent='🔥 '+(promo.title||'आज का खास ऑफर');
+    description.textContent=promo.description||'';
+    offer.hidden=!(promo.title||promo.description);
+    if(promo.product_id){
+      const image=promo.banner_image||promo.product_image;
+      const stock=Number(promo.product_stock)||0;
+      document.getElementById('featuredAdContent').innerHTML=`${image?`<img src="${safe(image)}" alt="${safe(promo.product_name)}">`:'<div style="font-size:70px;text-align:center">🛍️</div>'}<div><h3>${safe(promo.product_name||'विशेष सामान')}</h3>${promo.product_name_en?`<p>${safe(promo.product_name_en)}</p>`:''}<p class="ad-price">₹${Number(promo.product_price||0).toFixed(2)}</p>${promo.description?`<p>${safe(promo.description)}</p>`:''}<button type="button" onclick="addCart(${Number(promo.product_id)})" ${stock>0?'':'disabled'}>${stock>0?'🛒 अभी खरीदें':'स्टॉक समाप्त'}</button></div>`;
+      ad.hidden=false;
+    }else{ad.hidden=true;}
+  }catch(error){console.warn('Promotion unavailable:',error.message);}
+}
+
 function renderFeatureProducts(){
   const fresh=[...products].sort((a,b)=>Number(b.id)-Number(a.id)).slice(0,4);
   const freshPanel=document.getElementById('newArrivalsPanel');
@@ -818,10 +720,10 @@ messageBox.textContent='ऑर्डर सेव नहीं हुआ: '+erro
 }
 });
 renderSavedCustomer();
-renderSavedAddresses();
 renderOrderHistory();
 showCart();
 loadProducts();
+loadStorePromotion();
   async function trackOrder(){
   const id = document.getElementById('trackOrderId').value.trim();
   const phone = document.getElementById('trackPhone').value.trim();
