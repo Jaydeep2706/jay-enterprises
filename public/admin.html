@@ -242,6 +242,7 @@ button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
 <p>रास्ते में: <b id="onTheWayOrders">0</b></p>
 <p>डिलीवर ऑर्डर: <b id="deliveredOrders">0</b></p>
 <p>रद्द ऑर्डर: <b id="cancelledOrders">0</b></p>
+<p>अन्य / जाँच योग्य स्थिति: <b id="unknownStatusOrders">0</b></p>
   <button onclick="loadStats()">रिपोर्ट अपडेट करें</button>
   </div>
 
@@ -642,6 +643,7 @@ $('readyOrders').textContent = stats.ready_orders;
 $('onTheWayOrders').textContent = stats.on_the_way_orders;
 $('deliveredOrders').textContent = stats.delivered_orders;
 $('cancelledOrders').textContent = stats.cancelled_orders;
+$('unknownStatusOrders').textContent = stats.unknown_status_orders || 0;
     $('totalOrders').textContent = stats.total_orders;
     $('totalSales').textContent =
       '₹' + Number(stats.total_sales).toFixed(2);
@@ -763,7 +765,7 @@ function playOrderBeep() {
 async function loadOrders(){
   try {
     const orders = await api('/api/admin/orders');
-const newOrders = orders.filter(o => o.status === 'नया');
+const newOrders = orders.filter(o => String(o.status || '').trim() === 'नया');
 
 $('newOrderCount').textContent = newOrders.length;
 
@@ -804,9 +806,16 @@ ${(Array.isArray(o.items) ? o.items : []).map(item =>
         <b>दिनांक:</b> ${new Date(o.created_at).toLocaleString('hi-IN')}<br>
         <b>स्थिति:</b>
         <select onchange="updateOrderStatus(${o.id},this.value,'${o.phone}','${encodeURIComponent(o.customer_name || '')}',${Number(o.total) || 0},${Number(o.delivery_fee) || 0},'${encodeURIComponent(JSON.stringify(o.items || []))}')">
-          ${['नया','स्वीकार','तैयार','रास्ते में','डिलीवर','रद्द'].map(s =>
-            `<option value="${s}" ${o.status===s?'selected':''}>${s}</option>`
-          ).join('')}
+          ${(() => {
+            const currentStatus = String(o.status || '').trim();
+            const allowedStatuses = ['नया','स्वीकार','तैयार','रास्ते में','डिलीवर','रद्द'];
+            const unknownOption = allowedStatuses.includes(currentStatus)
+              ? ''
+              : `<option value="${escapeHtml(currentStatus)}" selected disabled>⚠️ जाँचें: ${escapeHtml(currentStatus || 'स्थिति खाली')}</option>`;
+            return unknownOption + allowedStatuses.map(status =>
+              `<option value="${status}" ${currentStatus===status?'selected':''}>${status}</option>`
+            ).join('');
+          })()}
         </select>
       </div>
     `).join('') || 'अभी कोई ऑर्डर नहीं है।';
