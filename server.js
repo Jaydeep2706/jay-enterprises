@@ -511,6 +511,16 @@ app.get('/api/admin/orders', requireAdmin, async (req, res) => {
 app.get('/api/admin/stats', requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(`
+      WITH normalized_orders AS (
+        SELECT *,
+          REGEXP_REPLACE(
+            COALESCE(status, ''),
+            '^[[:space:]]+|[[:space:]]+$',
+            '',
+            'g'
+          ) AS clean_status
+        FROM orders
+      )
       SELECT
         COUNT(*) FILTER (
           WHERE created_at::date = CURRENT_DATE
@@ -518,7 +528,7 @@ app.get('/api/admin/stats', requireAdmin, async (req, res) => {
 
         COALESCE(
           SUM(total + delivery_fee) FILTER (
-            WHERE created_at::date = CURRENT_DATE AND BTRIM(status) != 'रद्द'
+            WHERE created_at::date = CURRENT_DATE AND clean_status != 'रद्द'
           ), 0
         ) AS today_sales,
 
@@ -528,7 +538,7 @@ app.get('/api/admin/stats', requireAdmin, async (req, res) => {
 
         COALESCE(
           SUM(total + delivery_fee) FILTER (
-            WHERE created_at >= date_trunc('week', CURRENT_DATE) AND BTRIM(status) != 'रद्द'
+            WHERE created_at >= date_trunc('week', CURRENT_DATE) AND clean_status != 'रद्द'
           ), 0
         ) AS weekly_sales,
 
@@ -538,22 +548,25 @@ app.get('/api/admin/stats', requireAdmin, async (req, res) => {
 
         COALESCE(
           SUM(total + delivery_fee) FILTER (
-            WHERE created_at >= date_trunc('month', CURRENT_DATE) AND BTRIM(status) != 'रद्द'
+            WHERE created_at >= date_trunc('month', CURRENT_DATE) AND clean_status != 'रद्द'
           ), 0
         ) AS monthly_sales,
-COUNT(*) FILTER (WHERE BTRIM(status) = 'नया') AS new_status_orders,
-COUNT(*) FILTER (WHERE BTRIM(status) = 'स्वीकार') AS accepted_orders,
-COUNT(*) FILTER (WHERE BTRIM(status) = 'तैयार') AS ready_orders,
-COUNT(*) FILTER (WHERE BTRIM(status) = 'रास्ते में') AS on_the_way_orders,
-COUNT(*) FILTER (WHERE BTRIM(status) = 'डिलीवर') AS delivered_orders,
-COUNT(*) FILTER (WHERE BTRIM(status) = 'रद्द') AS cancelled_orders,
+COUNT(*) FILTER (WHERE clean_status = 'नया') AS new_status_orders,
+COUNT(*) FILTER (WHERE clean_status = 'स्वीकार') AS accepted_orders,
+COUNT(*) FILTER (WHERE clean_status = 'तैयार') AS ready_orders,
+COUNT(*) FILTER (WHERE clean_status = 'रास्ते में') AS on_the_way_orders,
+COUNT(*) FILTER (WHERE clean_status = 'डिलीवर') AS delivered_orders,
+COUNT(*) FILTER (WHERE clean_status = 'रद्द') AS cancelled_orders,
+        COUNT(*) FILTER (
+          WHERE clean_status NOT IN ('नया', 'स्वीकार', 'तैयार', 'रास्ते में', 'डिलीवर', 'रद्द')
+        ) AS unknown_status_orders,
         COUNT(*) AS total_orders,
 
         COALESCE(
-          SUM(total + delivery_fee) FILTER (WHERE BTRIM(status) != 'रद्द'), 0
+          SUM(total + delivery_fee) FILTER (WHERE clean_status != 'रद्द'), 0
         ) AS total_sales
 
-      FROM orders
+      FROM normalized_orders
     `);
 
    const dailyResult = await pool.query(`
