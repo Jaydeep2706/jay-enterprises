@@ -48,7 +48,7 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
 .feature-product button{width:100%;padding:8px 5px;font-size:12px}
 .offer-strip{display:flex;flex-direction:column;gap:4px;margin:10px 0;padding:13px 15px;border-radius:13px;background:linear-gradient(100deg,#fff4d8,#fffaf0);border:1px solid #f1d58a;color:#704b00}
 .offer-strip span{font-weight:900;color:#c05b00}.offer-strip small{color:#775f35}
-#featuredAdContent{display:grid;grid-template-columns:minmax(110px,220px) 1fr;gap:14px;align-items:center;background:#fff;border:1px solid #f1d58a;border-radius:15px;padding:14px;box-shadow:0 3px 12px #14213d12}#featuredAdContent img{width:100%;height:170px;object-fit:contain;background:#fff;border-radius:10px}#featuredAdContent h3{margin:4px 0;color:#07377d}#featuredAdContent .ad-price{font-size:22px;font-weight:900;color:#b45309;margin:8px 0}#featuredAdContent button{width:100%;margin-top:8px}@media(max-width:520px){#featuredAdContent{grid-template-columns:1fr;text-align:center}#featuredAdContent img{height:145px}}
+.promo-card{background:#fff;border:1px solid #f1d58a;border-radius:14px;padding:13px;margin:9px 0;box-shadow:0 3px 12px #14213d0d}.promo-card h3{margin:0 0 6px;color:#a84a00}.promo-card p{margin:5px 0;color:#604b2d}.promo-card img{width:100%;max-height:180px;object-fit:contain}.promo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.promo-feature{background:#fff;border:1px solid #dce6f5;border-radius:14px;padding:10px;text-align:center}.promo-feature img{width:100%;height:110px;object-fit:contain}.promo-feature h3{font-size:15px;margin:6px}.promo-feature button{width:100%}
 @media(max-width:650px){.feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shop-menu{top:80px}.feature-product img{height:82px}}
 </style>
 
@@ -122,14 +122,8 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
   <button type="button" id="favoritesFilter" onclick="toggleFavoritesFilter()">♡ पसंदीदा सामान</button>
 </div>
 <div class="delivery-banner">🎉 ₹500 से अधिक की खरीदारी पर डिलीवरी बिल्कुल मुफ्त! ₹500 तक केवल ₹10 डिलीवरी शुल्क।</div>
-<section id="storePromotion" class="offer-strip" hidden aria-live="polite">
-  <span id="promotionTitle">🔥 आज का खास ऑफर</span>
-  <strong id="promotionDescription"></strong>
-</section>
-<section id="featuredAd" class="feature-panel" hidden>
-  <h2>🌟 आज का विशेष प्रोडक्ट</h2>
-  <div id="featuredAdContent"></div>
-</section>
+<section class="feature-panel" id="todayOffersPanel" hidden><h2>🔥 आज के खास ऑफर</h2><div id="todayOffers"></div></section>
+<section class="feature-panel" id="featuredPromosPanel" hidden><h2>🌟 आज के विशेष प्रोडक्ट</h2><div id="featuredPromos" class="promo-grid"></div></section>
 
 <div class="category-heading"><h3>कैटेगरी के अनुसार खरीदें</h3><span>सभी कैटेगरी देखने के लिए स्लाइड करें</span></div><div id="categories"></div>
 <div id="products" class="products">सामान लोड हो रहा है...</div>
@@ -361,28 +355,6 @@ function shopMenuGo(id){
 function featureCard(p){
   return `<article class="feature-product">${p.image?`<img src="${safe(p.image)}" alt="${safe(p.name)}" loading="lazy">`:'<div style="font-size:42px;padding:18px">🛍️</div>'}<b>${safe(p.name||'सामान')}</b><strong>₹${Number(p.price||0).toFixed(2)}</strong><button type="button" onclick="addCart(${Number(p.id)})" ${Number(p.stock)>0?'':'disabled'}>${Number(p.stock)>0?'🛒 कार्ट में जोड़ें':'स्टॉक समाप्त'}</button></article>`;
 }
-async function loadStorePromotion(){
-  try{
-    const response=await fetch('/api/storefront/promotion');
-    if(!response.ok) return;
-    const promo=await response.json();
-    const offer=document.getElementById('storePromotion');
-    const ad=document.getElementById('featuredAd');
-    if(!promo || !promo.enabled){offer.hidden=true;ad.hidden=true;return;}
-    const title=document.getElementById('promotionTitle');
-    const description=document.getElementById('promotionDescription');
-    title.textContent='🔥 '+(promo.title||'आज का खास ऑफर');
-    description.textContent=promo.description||'';
-    offer.hidden=!(promo.title||promo.description);
-    if(promo.product_id){
-      const image=promo.banner_image||promo.product_image;
-      const stock=Number(promo.product_stock)||0;
-      document.getElementById('featuredAdContent').innerHTML=`${image?`<img src="${safe(image)}" alt="${safe(promo.product_name)}">`:'<div style="font-size:70px;text-align:center">🛍️</div>'}<div><h3>${safe(promo.product_name||'विशेष सामान')}</h3>${promo.product_name_en?`<p>${safe(promo.product_name_en)}</p>`:''}<p class="ad-price">₹${Number(promo.product_price||0).toFixed(2)}</p>${promo.description?`<p>${safe(promo.description)}</p>`:''}<button type="button" onclick="addCart(${Number(promo.product_id)})" ${stock>0?'':'disabled'}>${stock>0?'🛒 अभी खरीदें':'स्टॉक समाप्त'}</button></div>`;
-      ad.hidden=false;
-    }else{ad.hidden=true;}
-  }catch(error){console.warn('Promotion unavailable:',error.message);}
-}
-
 function renderFeatureProducts(){
   const fresh=[...products].sort((a,b)=>Number(b.id)-Number(a.id)).slice(0,4);
   const freshPanel=document.getElementById('newArrivalsPanel');
@@ -400,6 +372,25 @@ async function loadPopularProducts(){
   }catch(e){/* लोकप्रिय सेक्शन उपलब्ध न हो तो बाकी दुकान सामान्य चलेगी */}
 }
 
+function renderPromotions(rows){
+  const offers=rows.filter(p=>p.kind==='offer');
+  const featured=rows.filter(p=>p.kind==='featured');
+  const offerPanel=document.getElementById('todayOffersPanel');
+  const offerBox=document.getElementById('todayOffers');
+  if(offers.length){offerBox.innerHTML=offers.map(p=>`<article class="promo-card"><h3>🔥 ${safe(p.title)}</h3>${p.description?`<p>${safe(p.description)}</p>`:''}${p.image_url?`<img src="${safe(p.image_url)}" alt="${safe(p.title)}" loading="lazy">`:''}</article>`).join('');offerPanel.hidden=false;}else{offerPanel.hidden=true;}
+  const featurePanel=document.getElementById('featuredPromosPanel');
+  const featureBox=document.getElementById('featuredPromos');
+  const valid=featured.filter(p=>p.product_id && p.product_name);
+  if(valid.length){featureBox.innerHTML=valid.map(p=>{
+    const id=Number(p.product_id),stock=Number(p.product_stock)||0;
+    const photo=p.image_url||p.product_image||'';
+    return `<article class="promo-feature">${photo?`<img src="${safe(photo)}" alt="${safe(p.product_name)}" loading="lazy">`:'<div style="font-size:42px;padding:20px">🛍️</div>'}<h3>${safe(p.title||p.product_name)}</h3><b>${safe(p.product_name)}</b><p>${p.description?safe(p.description):''}</p><strong>₹${Number(p.product_price||0).toFixed(2)}</strong><p>उपलब्ध स्टॉक: ${stock}</p><button type="button" onclick="addCart(${id})" ${stock>0?'':'disabled'}>${stock>0?'🛒 अभी खरीदें':'स्टॉक समाप्त'}</button></article>`;
+  }).join('');featurePanel.hidden=false;}else{featurePanel.hidden=true;}
+}
+async function loadPromotions(){
+  try{const response=await fetch('/api/promotions');if(!response.ok)throw new Error('ऑफर उपलब्ध नहीं');const rows=await response.json();renderPromotions(Array.isArray(rows)?rows:[]);}catch(e){document.getElementById('todayOffersPanel').hidden=true;document.getElementById('featuredPromosPanel').hidden=true;}
+}
+
 async function loadProducts(){
 try{
 const response=await fetch('/api/products');
@@ -408,6 +399,7 @@ products=await response.json();
 selectedCategory='';
 renderFeatureProducts();
 loadPopularProducts();
+loadPromotions();
 for(const id of Object.keys(cart)){
   const p=products.find(x=>Number(x.id)===Number(id));
   if(!p || Number(p.stock)<=0) delete cart[id];
@@ -723,7 +715,6 @@ renderSavedCustomer();
 renderOrderHistory();
 showCart();
 loadProducts();
-loadStorePromotion();
   async function trackOrder(){
   const id = document.getElementById('trackOrderId').value.trim();
   const phone = document.getElementById('trackPhone').value.trim();
