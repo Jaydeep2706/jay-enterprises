@@ -24,7 +24,7 @@ button:active{transform:scale(.99)}
 .admin-brand p{margin:0;color:#ffc400;font-size:clamp(20px,3.5vw,32px);font-weight:800}
 .admin-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
 .admin-nav button{min-height:72px;font-size:clamp(15px,2.2vw,21px);margin:0}
-.nav-report{background:#0875ed}.nav-inventory{background:#ff9700}.nav-orders{background:#08a51c}.nav-promotion{background:#8b48c7}.nav-logout{background:#f52216}
+.nav-report{background:#0875ed}.nav-inventory{background:#ff9700}.nav-orders{background:#08a51c}.nav-promos{background:#7c3aed}.nav-logout{background:#f52216}
 .notification-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;padding:12px 14px;border-radius:14px}
 .notification-tools button{width:auto;flex:1;min-width:180px;margin:0;background:#0875ed}
 .notification-tools button.push-button{background:#079c19}
@@ -112,7 +112,7 @@ button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
   <button class="nav-report" type="button" onclick="showPanel('reportPanel')">📊 रिपोर्ट</button>
   <button class="nav-inventory" type="button" onclick="showPanel('inventoryPanel'); loadProducts()">📦 सामान</button>
   <button class="nav-orders" type="button" onclick="showPanel('ordersPanel'); loadOrders()">🛒 ऑर्डर (<span id="newOrderCount">0</span>)</button>
-  <button class="nav-promotion" type="button" onclick="showPanel('promotionPanel'); loadPromotion()">🎯 ऑफर / विज्ञापन</button>
+  <button class="nav-promos" type="button" onclick="showPanel('promotionsPanel'); loadPromotions()">🔥 ऑफर / विज्ञापन</button>
   <button class="nav-logout" type="button" onclick="logout()">↪ लॉगआउट</button>
 </nav>
 <div class="admin-tools">
@@ -269,25 +269,25 @@ button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
 <div id="products"></div>
 </div>
 
-<div class="box panel promotionPanel" id="promotionPanel">
-  <h3>🎯 आज का ऑफर और विशेष प्रोडक्ट विज्ञापन</h3>
-  <p>यहाँ से ग्राहक पोर्टल पर दिखने वाला ऑफर और खास सामान बदल सकते हैं।</p>
-  <label><input id="promoEnabled" type="checkbox" style="width:auto"> ऑफर / विज्ञापन चालू रखें</label>
-  <label for="promoTitle">ऑफर का शीर्षक</label>
-  <input id="promoTitle" maxlength="120" placeholder="जैसे: आज की खास बचत">
-  <label for="promoDescription">ऑफर की जानकारी</label>
-  <textarea id="promoDescription" rows="3" maxlength="1000" placeholder="जैसे: आज इस सामान पर विशेष कीमत..."></textarea>
-  <label for="promoProduct">विशेष प्रोडक्ट चुनें</label>
-  <select id="promoProduct"><option value="">कोई विशेष प्रोडक्ट नहीं</option></select>
-  <label for="promoImage">विज्ञापन की फोटो (वैकल्पिक)</label>
-  <input id="promoImage" type="file" accept="image/*">
-  <div id="promoImagePreview" style="margin:8px 0"></div>
-  <label for="promoStart">ऑफर शुरू होने की तारीख (वैकल्पिक)</label>
-  <input id="promoStart" type="date">
-  <label for="promoEnd">ऑफर समाप्त होने की तारीख (वैकल्पिक)</label>
-  <input id="promoEnd" type="date">
-  <button type="button" onclick="savePromotion()" style="background:#7541ad">💾 ऑफर सेव करें</button>
-  <p id="promoStatus" role="status"></p>
+<div class="box panel promotionsPanel" id="promotionsPanel">
+  <h3>🔥 ऑफर और विशेष प्रोडक्ट प्रबंधन</h3>
+  <p>एक से अधिक ऑफर और विशेष प्रोडक्ट जोड़ सकते हैं। ग्राहक पोर्टल पर केवल चालू और तारीख के अनुसार मान्य सामग्री दिखेगी।</p>
+  <input type="hidden" id="promoId">
+  <label>क्या जोड़ना है?</label>
+  <select id="promoKind"><option value="offer">🔥 खास ऑफर</option><option value="featured">🌟 विशेष प्रोडक्ट का विज्ञापन</option></select>
+  <label>शीर्षक</label><input id="promoTitle" maxlength="120" placeholder="जैसे: आज की खास बचत">
+  <label>ऑफर / विज्ञापन की जानकारी</label><textarea id="promoDescription" rows="3" maxlength="600" placeholder="पूरी जानकारी लिखें; केवल 8 जैसे अंक नहीं"></textarea>
+  <label>विशेष प्रोडक्ट (केवल विज्ञापन के लिए)</label><select id="promoProduct"><option value="">प्रोडक्ट चुनें (वैकल्पिक)</option></select>
+  <label>विज्ञापन फोटो (वैकल्पिक)</label><input id="promoImageFile" type="file" accept="image/*">
+  <input id="promoImageUrl" type="hidden">
+  <label>शुरू होने की तारीख (वैकल्पिक)</label><input id="promoStart" type="date">
+  <label>समाप्त होने की तारीख (वैकल्पिक)</label><input id="promoEnd" type="date">
+  <label>क्रम (छोटा अंक पहले दिखेगा)</label><input id="promoOrder" type="number" value="0">
+  <label style="display:flex;align-items:center;gap:8px"><input id="promoActive" type="checkbox" checked style="width:auto"> ग्राहक पोर्टल पर दिखाएँ</label>
+  <button type="button" onclick="savePromotion()">💾 सेव करें</button>
+  <button type="button" style="background:#64748b" onclick="resetPromotionForm()">नया जोड़ने के लिए फॉर्म साफ करें</button>
+  <p id="promoMessage"></p>
+  <hr><h3>📋 सेव किए गए ऑफर और विज्ञापन</h3><div id="promotionList">सूची लोड हो रही है...</div>
 </div>
 
 <div class="box panel ordersPanel">
@@ -673,49 +673,6 @@ $('unknownStatusOrders').textContent = stats.unknown_status_orders || 0;
   } catch(e) {
     $('status').textContent = e.message;
   }
-}
-
-let currentPromotionImage = '';
-async function loadPromotion(){
-  try{
-    const [promo, products] = await Promise.all([
-      api('/api/admin/promotion'),
-      api('/api/admin/products')
-    ]);
-    const select=$('promoProduct');
-    select.innerHTML='<option value="">कोई विशेष प्रोडक्ट नहीं</option>'+products.filter(p=>Number(p.active)===1).map(p=>`<option value="${p.id}">${escapeHtml(p.name)} — ₹${Number(p.price).toFixed(2)}</option>`).join('');
-    $('promoEnabled').checked=!!promo.enabled;
-    $('promoTitle').value=promo.title||'';
-    $('promoDescription').value=promo.description||'';
-    $('promoProduct').value=promo.featured_product_id||'';
-    $('promoStart').value=promo.start_date?String(promo.start_date).slice(0,10):'';
-    $('promoEnd').value=promo.end_date?String(promo.end_date).slice(0,10):'';
-    currentPromotionImage=promo.banner_image||'';
-    $('promoImagePreview').innerHTML=currentPromotionImage?`<img src="${escapeHtml(currentPromotionImage)}" alt="विज्ञापन फोटो" style="max-width:180px;max-height:140px;object-fit:contain">`:'अभी अलग विज्ञापन फोटो नहीं है। चुने हुए सामान की फोटो दिखाई जाएगी।';
-    $('promoStatus').textContent='ऑफर सेटिंग लोड हो गई।';
-  }catch(e){$('promoStatus').textContent=e.message;}
-}
-async function savePromotion(){
-  try{
-    $('promoStatus').textContent='ऑफर सेव हो रहा है...';
-    const file=$('promoImage').files[0];
-    if(file) currentPromotionImage=await uploadProductImage(file);
-    await api('/api/admin/promotion',{
-      method:'PUT',
-      body:JSON.stringify({
-        enabled:$('promoEnabled').checked,
-        title:$('promoTitle').value,
-        description:$('promoDescription').value,
-        featured_product_id:$('promoProduct').value||null,
-        banner_image:currentPromotionImage,
-        start_date:$('promoStart').value||null,
-        end_date:$('promoEnd').value||null
-      })
-    });
-    $('promoImage').value='';
-    $('promoImagePreview').innerHTML=currentPromotionImage?`<img src="${escapeHtml(currentPromotionImage)}" alt="विज्ञापन फोटो" style="max-width:180px;max-height:140px;object-fit:contain">`:'अलग विज्ञापन फोटो नहीं है।';
-    $('promoStatus').textContent='✅ ऑफर और विज्ञापन सफलतापूर्वक सेव हो गए। ग्राहक पोर्टल पर दिखने के लिए पेज रीफ्रेश करें।';
-  }catch(e){$('promoStatus').textContent='सेव नहीं हुआ: '+e.message;}
 }
 
 async function loadProducts(){
@@ -1159,6 +1116,47 @@ async function deleteProduct(id){
   }[c]));
   }
   
+
+async function loadPromotions(){
+  try{
+    const [rows, products] = await Promise.all([api('/api/admin/promotions'),api('/api/admin/products')]);
+    window._jayPromotionRows = rows;
+    const select=$('promoProduct');
+    const chosen=select.value;
+    select.innerHTML='<option value="">प्रोडक्ट चुनें (वैकल्पिक)</option>'+products.map(p=>`<option value="${Number(p.id)}">${escapeHtml(p.name)} — ₹${Number(p.price).toFixed(2)}</option>`).join('');
+    if(chosen)select.value=chosen;
+    $('promotionList').innerHTML=rows.map(p=>`<div class="item">
+      <b>${p.kind==='offer'?'🔥 ऑफर':'🌟 विशेष प्रोडक्ट'}: ${escapeHtml(p.title)}</b><br>
+      ${escapeHtml(p.description||'')}
+      ${p.product_name?`<br><b>प्रोडक्ट:</b> ${escapeHtml(p.product_name)} — ₹${Number(p.product_price||0).toFixed(2)}`:''}
+      <br><b>स्थिति:</b> ${p.active?'चालू':'बंद'} | <b>तारीख:</b> ${p.starts_at?String(p.starts_at).slice(0,10):'तुरंत'} से ${p.ends_at?String(p.ends_at).slice(0,10):'अनिश्चित'} तक
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="editPromotionById(${Number(p.id)})">✏️ बदलें</button><button type="button" style="background:#c62828" onclick="deletePromotion(${Number(p.id)})">हटाएँ</button></div>
+    </div>`).join('')||'अभी कोई ऑफर या विज्ञापन नहीं जोड़ा गया है।';
+  }catch(e){$('promotionList').textContent='सूची लोड नहीं हुई: '+e.message;}
+}
+function resetPromotionForm(){
+  $('promoId').value='';$('promoKind').value='offer';$('promoTitle').value='';$('promoDescription').value='';$('promoProduct').value='';$('promoImageFile').value='';$('promoImageUrl').value='';$('promoStart').value='';$('promoEnd').value='';$('promoOrder').value='0';$('promoActive').checked=true;$('promoMessage').textContent='';
+}
+function editPromotionById(id){const p=(window._jayPromotionRows||[]).find(x=>Number(x.id)===Number(id));if(p)editPromotion(p);}
+function editPromotion(p){
+  $('promoId').value=p.id;$('promoKind').value=p.kind;$('promoTitle').value=p.title||'';$('promoDescription').value=p.description||'';$('promoProduct').value=p.product_id||'';$('promoImageUrl').value=p.image_url||'';$('promoStart').value=p.starts_at?String(p.starts_at).slice(0,10):'';$('promoEnd').value=p.ends_at?String(p.ends_at).slice(0,10):'';$('promoOrder').value=p.sort_order||0;$('promoActive').checked=!!p.active;$('promoMessage').textContent='चुना हुआ रिकॉर्ड बदल सकते हैं।';window.scrollTo({top:$('promotionsPanel').offsetTop,behavior:'smooth'});
+}
+async function savePromotion(){
+  const msg=$('promoMessage');
+  try{
+    const title=$('promoTitle').value.trim();if(!title)throw new Error('शीर्षक लिखें');
+    let imageUrl=$('promoImageUrl').value;
+    const file=$('promoImageFile').files[0];if(file)imageUrl=await uploadProductImage(file);
+    const payload={id:Number($('promoId').value)||undefined,kind:$('promoKind').value,title,description:$('promoDescription').value.trim(),product_id:$('promoProduct').value||null,image_url:imageUrl,starts_at:$('promoStart').value||null,ends_at:$('promoEnd').value||null,sort_order:Number($('promoOrder').value)||0,active:$('promoActive').checked};
+    const result=await api('/api/admin/promotions',{method:'POST',body:JSON.stringify(payload)});
+    msg.textContent=result.message||'सेव हो गया';resetPromotionForm();await loadPromotions();
+  }catch(e){msg.textContent=e.message;}
+}
+async function deletePromotion(id){
+  if(!confirm('क्या यह ऑफर/विज्ञापन हटाना चाहते हैं?'))return;
+  try{await api('/api/admin/promotions/'+id,{method:'DELETE'});await loadPromotions();}catch(e){alert(e.message);}
+}
+
 </script>
   
 <script>
