@@ -109,6 +109,19 @@ async function initDatabase() {
       public_key TEXT NOT NULL,
       private_key TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS storefront_promotions (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      enabled BOOLEAN NOT NULL DEFAULT FALSE,
+      title TEXT NOT NULL DEFAULT 'आज का खास ऑफर',
+      description TEXT NOT NULL DEFAULT '',
+      featured_product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
+      banner_image TEXT NOT NULL DEFAULT '',
+      start_date DATE,
+      end_date DATE,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    INSERT INTO storefront_promotions (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
   `);
   await pool.query(`
     ALTER TABLE orders
@@ -252,6 +265,29 @@ app.get('/api/products', async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     res.status(500).json({ error: 'सामान लोड नहीं हो सका' });
+  }
+});
+
+// ग्राहक पोर्टल के लिए आज का ऑफर और विशेष प्रोडक्ट विज्ञापन
+app.get('/api/storefront/promotion', async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT sp.enabled, sp.title, sp.description, sp.banner_image,
+             sp.start_date, sp.end_date,
+             p.id AS product_id, p.name AS product_name, p.name_en AS product_name_en,
+             p.price AS product_price, p.image AS product_image, p.stock AS product_stock
+      FROM storefront_promotions sp
+      LEFT JOIN products p ON p.id = sp.featured_product_id AND p.active = 1
+      WHERE sp.id = 1
+        AND (sp.start_date IS NULL OR sp.start_date <= CURRENT_DATE)
+        AND (sp.end_date IS NULL OR sp.end_date >= CURRENT_DATE)
+    `);
+    const promotion = result.rows[0] || null;
+    if (!promotion || !promotion.enabled) return res.json({ enabled: false });
+    res.json(promotion);
+  } catch (error) {
+    console.error('Storefront promotion error:', error);
+    res.status(500).json({ error: 'ऑफर लोड नहीं हो सका' });
   }
 });
 
@@ -511,16 +547,6 @@ app.get('/api/admin/orders', requireAdmin, async (req, res) => {
 app.get('/api/admin/stats', requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(`
-      WITH normalized_orders AS (
-        SELECT *,
-          REGEXP_REPLACE(
-            COALESCE(status, ''),
-            '^[[:space:]]+|[[:space:]]+$',
-            '',
-            'g'
-          ) AS clean_status
-        FROM orders
-      )
       SELECT
         COUNT(*) FILTER (
           WHERE created_at::date = CURRENT_DATE
@@ -528,7 +554,7 @@ app.get('/api/admin/stats', requireAdmin, async (req, res) => {
 
         COALESCE(
           SUM(total + delivery_fee) FILTER (
-            WHERE created_at::date = CURRENT_DATE AND clean_status != 'रद्द'
+            WHERE created_at::date = CURRENT_DATE AND BTRIM(status) != 'रद्द'
           ), 0
         ) AS today_sales,
 
@@ -538,7 +564,7 @@ app.get('/api/admin/stats', requireAdmin, async (req, res) => {
 
         COALESCE(
           SUM(total + delivery_fee) FILTER (
-            WHERE created_at >= date_trunc('week', CURRENT_DATE) AND clean_status != 'रद्द'
+            WHERE created_at >= date_trunc('week', CURRENT_DATE) AND BTRIM(status) != 'रद्द'
           ), 0
         ) AS weekly_sales,
 
@@ -548,25 +574,22 @@ app.get('/api/admin/stats', requireAdmin, async (req, res) => {
 
         COALESCE(
           SUM(total + delivery_fee) FILTER (
-            WHERE created_at >= date_trunc('month', CURRENT_DATE) AND clean_status != 'रद्द'
+            WHERE created_at >= date_trunc('month', CURRENT_DATE) AND BTRIM(status) != 'रद्द'
           ), 0
         ) AS monthly_sales,
-COUNT(*) FILTER (WHERE clean_status = 'नया') AS new_status_orders,
-COUNT(*) FILTER (WHERE clean_status = 'स्वीकार') AS accepted_orders,
-COUNT(*) FILTER (WHERE clean_status = 'तैयार') AS ready_orders,
-COUNT(*) FILTER (WHERE clean_status = 'रास्ते में') AS on_the_way_orders,
-COUNT(*) FILTER (WHERE clean_status = 'डिलीवर') AS delivered_orders,
-COUNT(*) FILTER (WHERE clean_status = 'रद्द') AS cancelled_orders,
-        COUNT(*) FILTER (
-          WHERE clean_status NOT IN ('नया', 'स्वीकार', 'तैयार', 'रास्ते में', 'डिलीवर', 'रद्द')
-        ) AS unknown_status_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'नया') AS new_status_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'स्वीकार') AS accepted_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'तैयार') AS ready_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'रास्ते में') AS on_the_way_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'डिलीवर') AS delivered_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'रद्द') AS cancelled_orders,
         COUNT(*) AS total_orders,
 
         COALESCE(
-          SUM(total + delivery_fee) FILTER (WHERE clean_status != 'रद्द'), 0
+          SUM(total + delivery_fee) FILTER (WHERE BTRIM(status) != 'रद्द'), 0
         ) AS total_sales
 
-      FROM normalized_orders
+      FROM orders
     `);
 
    const dailyResult = await pool.query(`
@@ -1049,6 +1072,54 @@ app.delete('/api/admin/products/:id', requireAdmin, async (req, res) => {
     res.json({ message: 'सामान हटाया गया' });
   } catch (error) {
     res.status(500).json({ error: 'सामान हटाया नहीं जा सका' });
+  }
+});
+
+// एडमिन द्वारा ऑफर और विशेष प्रोडक्ट विज्ञापन नियंत्रित करना
+app.get('/api/admin/promotion', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM storefront_promotions WHERE id = 1');
+    res.json(result.rows[0] || { enabled: false, title: 'आज का खास ऑफर', description: '', featured_product_id: null, banner_image: '', start_date: null, end_date: null });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'ऑफर सेटिंग नहीं खुली' });
+  }
+});
+
+app.put('/api/admin/promotion', requireAdmin, async (req, res) => {
+  try {
+    const enabled = req.body.enabled === true || req.body.enabled === 'true';
+    const title = String(req.body.title || 'आज का खास ऑफर').trim().slice(0, 120);
+    const description = String(req.body.description || '').trim().slice(0, 1000);
+    const bannerImage = String(req.body.banner_image || '').trim().slice(0, 2000);
+    const productId = req.body.featured_product_id ? Number(req.body.featured_product_id) : null;
+    const startDate = req.body.start_date || null;
+    const endDate = req.body.end_date || null;
+    if (productId !== null && (!Number.isInteger(productId) || productId < 1)) {
+      return res.status(400).json({ error: 'विशेष सामान सही चुनें' });
+    }
+    if (startDate && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) return res.status(400).json({ error: 'शुरुआती तारीख सही नहीं है' });
+    if (endDate && !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) return res.status(400).json({ error: 'अंतिम तारीख सही नहीं है' });
+    if (startDate && endDate && startDate > endDate) return res.status(400).json({ error: 'अंतिम तारीख शुरुआती तारीख से पहले नहीं हो सकती' });
+    if (productId !== null) {
+      const product = await pool.query('SELECT id FROM products WHERE id = $1 AND active = 1', [productId]);
+      if (!product.rowCount) return res.status(400).json({ error: 'चुना हुआ सामान उपलब्ध नहीं है' });
+    }
+    const result = await pool.query(`
+      INSERT INTO storefront_promotions
+        (id, enabled, title, description, featured_product_id, banner_image, start_date, end_date, updated_at)
+      VALUES (1, $1, $2, $3, $4, $5, $6, $7, NOW())
+      ON CONFLICT (id) DO UPDATE SET
+        enabled = EXCLUDED.enabled, title = EXCLUDED.title,
+        description = EXCLUDED.description, featured_product_id = EXCLUDED.featured_product_id,
+        banner_image = EXCLUDED.banner_image, start_date = EXCLUDED.start_date,
+        end_date = EXCLUDED.end_date, updated_at = NOW()
+      RETURNING *
+    `, [enabled, title, description, productId, bannerImage, startDate, endDate]);
+    res.json({ message: 'ऑफर और विज्ञापन सेव हो गए', promotion: result.rows[0] });
+  } catch (error) {
+    console.error('Save promotion error:', error);
+    res.status(500).json({ error: 'ऑफर सेव नहीं हो सका' });
   }
 });
 
