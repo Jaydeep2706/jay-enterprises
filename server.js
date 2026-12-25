@@ -125,6 +125,24 @@ async function initDatabase() {
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
   `);
+
+  // पुराने storefront_promotions टेबल का सुरक्षित schema upgrade.
+  // CREATE TABLE IF NOT EXISTS मौजूदा टेबल में नए कॉलम नहीं जोड़ता।
+  await pool.query(`
+    ALTER TABLE storefront_promotions
+      ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'offer',
+      ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS description TEXT DEFAULT '',
+      ADD COLUMN IF NOT EXISTS product_id INTEGER,
+      ADD COLUMN IF NOT EXISTS image_url TEXT DEFAULT '',
+      ADD COLUMN IF NOT EXISTS active BOOLEAN DEFAULT TRUE,
+      ADD COLUMN IF NOT EXISTS starts_at DATE,
+      ADD COLUMN IF NOT EXISTS ends_at DATE,
+      ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW(),
+      ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()
+  `);
+
   await pool.query(`
     ALTER TABLE orders
     ADD COLUMN IF NOT EXISTS payment_method TEXT DEFAULT 'Cash on Delivery'
