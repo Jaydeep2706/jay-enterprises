@@ -231,7 +231,7 @@ app.get('/api/products/popular', async (req, res) => {
       FROM products p
       JOIN order_items oi ON oi.product_id = p.id
       JOIN orders o ON o.id = oi.order_id
-      WHERE p.active = 1 AND p.stock > 0 AND o.status != 'रद्द'
+      WHERE p.active = 1 AND p.stock > 0 AND BTRIM(o.status) != 'रद्द'
       GROUP BY p.id
       HAVING COALESCE(SUM(oi.quantity), 0) > 0
       ORDER BY sold_quantity DESC, p.id DESC
@@ -405,9 +405,9 @@ app.get('/api/orders/history', async (req, res) => {
     const summary = {
       total_orders: orders.length,
       active_orders: activeOrders.length,
-      delivered_orders: orders.filter(o => o.status === 'डिलीवर').length,
-      cancelled_orders: orders.filter(o => o.status === 'रद्द').length,
-      pending_orders: orders.filter(o => ['नया', 'स्वीकार', 'तैयार', 'रास्ते में'].includes(o.status)).length,
+      delivered_orders: orders.filter(o => String(o.status || '').trim() === 'डिलीवर').length,
+      cancelled_orders: orders.filter(o => String(o.status || '').trim() === 'रद्द').length,
+      pending_orders: orders.filter(o => ['नया', 'स्वीकार', 'तैयार', 'रास्ते में'].includes(String(o.status || '').trim())).length,
       total_spent: activeOrders.reduce((sum, o) => sum + Number(o.total || 0) + Number(o.delivery_fee || 0), 0)
     };
     res.json({ summary, orders });
@@ -518,7 +518,7 @@ app.get('/api/admin/stats', requireAdmin, async (req, res) => {
 
         COALESCE(
           SUM(total + delivery_fee) FILTER (
-            WHERE created_at::date = CURRENT_DATE
+            WHERE created_at::date = CURRENT_DATE AND BTRIM(status) != 'रद्द'
           ), 0
         ) AS today_sales,
 
@@ -528,7 +528,7 @@ app.get('/api/admin/stats', requireAdmin, async (req, res) => {
 
         COALESCE(
           SUM(total + delivery_fee) FILTER (
-            WHERE created_at >= date_trunc('week', CURRENT_DATE)
+            WHERE created_at >= date_trunc('week', CURRENT_DATE) AND BTRIM(status) != 'रद्द'
           ), 0
         ) AS weekly_sales,
 
@@ -538,19 +538,19 @@ app.get('/api/admin/stats', requireAdmin, async (req, res) => {
 
         COALESCE(
           SUM(total + delivery_fee) FILTER (
-            WHERE created_at >= date_trunc('month', CURRENT_DATE)
+            WHERE created_at >= date_trunc('month', CURRENT_DATE) AND BTRIM(status) != 'रद्द'
           ), 0
         ) AS monthly_sales,
-COUNT(*) FILTER (WHERE status = 'नया') AS new_status_orders,
-COUNT(*) FILTER (WHERE status = 'स्वीकार') AS accepted_orders,
-COUNT(*) FILTER (WHERE status = 'तैयार') AS ready_orders,
-COUNT(*) FILTER (WHERE status = 'रास्ते में') AS on_the_way_orders,
-COUNT(*) FILTER (WHERE status = 'डिलीवर') AS delivered_orders,
-COUNT(*) FILTER (WHERE status = 'रद्द') AS cancelled_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'नया') AS new_status_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'स्वीकार') AS accepted_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'तैयार') AS ready_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'रास्ते में') AS on_the_way_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'डिलीवर') AS delivered_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'रद्द') AS cancelled_orders,
         COUNT(*) AS total_orders,
 
         COALESCE(
-          SUM(total + delivery_fee), 0
+          SUM(total + delivery_fee) FILTER (WHERE BTRIM(status) != 'रद्द'), 0
         ) AS total_sales
 
       FROM orders
@@ -566,7 +566,7 @@ COUNT(*) FILTER (WHERE status = 'रद्द') AS cancelled_orders,
     INTERVAL '1 day'
   ) AS d(day)
   LEFT JOIN orders o
-    ON o.created_at::date = d.day::date
+    ON o.created_at::date = d.day::date AND BTRIM(o.status) != 'रद्द'
   GROUP BY d.day
   ORDER BY d.day
 `);
@@ -600,7 +600,7 @@ app.get('/api/admin/monthly-profit', requireAdmin, async (req, res) => {
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       LEFT JOIN products p ON p.id = oi.product_id
-      WHERE o.status != 'रद्द'
+      WHERE BTRIM(o.status) != 'रद्द'
       GROUP BY DATE_TRUNC('month', o.created_at)
       ORDER BY DATE_TRUNC('month', o.created_at)
     `);
@@ -640,7 +640,7 @@ app.get('/api/admin/profit-range', requireAdmin, async (req, res) => {
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       LEFT JOIN products p ON p.id = oi.product_id
-      WHERE o.status != 'रद्द'
+      WHERE BTRIM(o.status) != 'रद्द'
         AND o.created_at >= $1::date
         AND o.created_at < ($2::date + INTERVAL '1 day')
     `, [from, to]);
@@ -675,7 +675,7 @@ app.get('/api/admin/profit-by-date', requireAdmin, async (req, res) => {
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       LEFT JOIN products p ON p.id = oi.product_id
-      WHERE o.status != 'रद्द'
+      WHERE BTRIM(o.status) != 'रद्द'
         AND o.created_at >= $1::date
         AND o.created_at < ($1::date + INTERVAL '1 day')
     `, [date]);
@@ -700,7 +700,7 @@ app.get('/api/admin/profit', requireAdmin, async (req, res) => {
       FROM order_items oi
 JOIN orders o ON o.id = oi.order_id
 LEFT JOIN products p ON p.id = oi.product_id
-      WHERE o.status != 'रद्द'
+      WHERE BTRIM(o.status) != 'रद्द'
     `);
 const dailyProfit = await pool.query(`
   SELECT
@@ -716,7 +716,7 @@ const dailyProfit = await pool.query(`
   FROM order_items oi
   JOIN orders o ON o.id = oi.order_id
   LEFT JOIN products p ON p.id = oi.product_id
-  WHERE o.status != 'रद्द'
+  WHERE BTRIM(o.status) != 'रद्द'
     AND o.created_at >= CURRENT_DATE
 `);
 
@@ -734,7 +734,7 @@ const weeklyProfit = await pool.query(`
   FROM order_items oi
   JOIN orders o ON o.id = oi.order_id
   LEFT JOIN products p ON p.id = oi.product_id
-  WHERE o.status != 'रद्द'
+  WHERE BTRIM(o.status) != 'रद्द'
     AND o.created_at >= DATE_TRUNC('week', CURRENT_DATE)
 `);
 
@@ -752,12 +752,12 @@ const monthlyProfit = await pool.query(`
   FROM order_items oi
   JOIN orders o ON o.id = oi.order_id
   LEFT JOIN products p ON p.id = oi.product_id
-  WHERE o.status != 'रद्द'
+  WHERE BTRIM(o.status) != 'रद्द'
     AND o.created_at >= DATE_TRUNC('month', CURRENT_DATE)
 `);
     const products = await pool.query(`
       SELECT
-        oi.product_name,
+        MIN(TRIM(oi.product_name)) AS product_name,
         SUM(oi.quantity) AS total_quantity,
         SUM(oi.price * oi.quantity) AS total_sales,
         SUM((CASE WHEN oi.cost_price > 0 THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END) * oi.quantity) AS total_cost,
@@ -765,8 +765,8 @@ const monthlyProfit = await pool.query(`
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       LEFT JOIN products p ON p.id = oi.product_id
-      WHERE o.status != 'रद्द'
-      GROUP BY oi.product_name
+      WHERE BTRIM(o.status) != 'रद्द'
+      GROUP BY LOWER(TRIM(oi.product_name))
       ORDER BY gross_profit DESC
     `);
 res.json({
@@ -786,11 +786,13 @@ app.get('/api/admin/top-products', requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT
-        product_name,
-        SUM(quantity) AS total_quantity,
-        SUM(price * quantity) AS total_sales
-      FROM order_items
-      GROUP BY product_name
+        MIN(TRIM(oi.product_name)) AS product_name,
+        SUM(oi.quantity) AS total_quantity,
+        SUM(oi.price * oi.quantity) AS total_sales
+      FROM order_items oi
+      JOIN orders o ON o.id = oi.order_id
+      WHERE BTRIM(o.status) != 'रद्द'
+      GROUP BY LOWER(TRIM(oi.product_name))
       ORDER BY total_quantity DESC
       LIMIT 10
     `);
