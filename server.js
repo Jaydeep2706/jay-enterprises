@@ -88,6 +88,11 @@ async function initDatabase() {
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
 
+    CREATE TABLE IF NOT EXISTS app_settings (
+      setting_key TEXT PRIMARY KEY,
+      setting_value TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS order_items (
       id SERIAL PRIMARY KEY,
       order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE,
@@ -124,6 +129,14 @@ async function initDatabase() {
       created_at TIMESTAMPTZ DEFAULT NOW(),
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
+  `);
+
+  // पहले से मौजूद सभी ऑर्डर परीक्षण के हैं। उनकी IDs को एक बार सीमा में सुरक्षित करें;
+  // आगे बनने वाले नए ऑर्डर ही वास्तविक बिक्री/मुनाफे में गिने जाएँगे।
+  await pool.query(`
+    INSERT INTO app_settings (setting_key, setting_value)
+    SELECT 'test_orders_through_id', COALESCE(MAX(id), 0)::text FROM orders
+    ON CONFLICT (setting_key) DO NOTHING
   `);
 
   // पुराने storefront_promotions टेबल का सुरक्षित schema upgrade.
@@ -287,7 +300,7 @@ app.get('/api/promotions', async (req, res) => {
                THEN ROUND((1 - (sp.offer_price / COALESCE(sp.regular_price, p.price))) * 100)::int
                ELSE 0
              END AS discount_percent,
-             sp.image_url, sp.starts_at, sp.ends_at, sp.sort_order,
+             COALESCE(NULLIF(sp.image_url, ''), p.image, '') AS image_url, sp.starts_at, sp.ends_at, sp.sort_order,
              COALESCE(NULLIF(sp.product_name, ''), p.name) AS product_name,
              p.name_en AS product_name_en,
              COALESCE(sp.regular_price, p.price) AS display_regular_price,
@@ -336,7 +349,7 @@ app.post('/api/admin/promotions', requireAdmin, async (req, res) => {
     let productName = String(b.product_name || '').trim().slice(0, 120);
     let regularPrice = b.regular_price === '' || b.regular_price == null ? null : Number(b.regular_price);
     const offerPrice = b.offer_price === '' || b.offer_price == null ? null : Number(b.offer_price);
-    const imageUrl = String(b.image_url || '').trim().slice(0, 1000);
+    let imageUrl = String(b.image_url || '').trim().slice(0, 1000);
     const active = b.active !== false;
     const startsAt = b.starts_at || null;
     const endsAt = b.ends_at || null;
@@ -352,12 +365,13 @@ app.post('/api/admin/promotions', requireAdmin, async (req, res) => {
 
     if (productId) {
       const p = await pool.query(
-        'SELECT id, name, price FROM products WHERE id=$1 AND active=1',
+        'SELECT id, name, price, image FROM products WHERE id=$1 AND active=1',
         [productId]
       );
       if (!p.rowCount) return res.status(400).json({error:'चुना हुआ सामान उपलब्ध नहीं है'});
       productName = p.rows[0].name;
       if (regularPrice === null) regularPrice = Number(p.rows[0].price);
+      if (!imageUrl) imageUrl = p.rows[0].image || '';
     }
 
     let result;
@@ -406,6 +420,7 @@ app.get('/api/products/popular', async (req, res) => {
       JOIN order_items oi ON oi.product_id = p.id
       JOIN orders o ON o.id = oi.order_id
       WHERE p.active = 1 AND p.stock > 0 AND BTRIM(o.status) != 'रद्द'
+        AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
       GROUP BY p.id
       HAVING COALESCE(SUM(oi.quantity), 0) > 0
       ORDER BY sold_quantity DESC, p.id DESC
@@ -420,9 +435,27 @@ app.get('/api/products/popular', async (req, res) => {
 
 app.get('/api/products', async (req, res) => {
   try {
-    const result = await pool.query(
-      'SELECT id, name, name_en, price, category, image, active, stock FROM products ORDER BY id DESC'
-    );
+    const result = await pool.query(`
+      SELECT p.id, p.name, p.name_en,
+             COALESCE(promo.offer_price, p.price) AS price,
+             p.price AS regular_price,
+             CASE WHEN promo.offer_price IS NOT NULL AND p.price > 0
+               THEN ROUND((1 - (promo.offer_price / p.price)) * 100)::int ELSE 0 END AS discount_percent,
+             p.category, p.image, p.active, p.stock
+      FROM products p
+      LEFT JOIN LATERAL (
+        SELECT sp.offer_price
+        FROM storefront_promotions sp
+        WHERE sp.product_id = p.id AND sp.active = TRUE
+          AND sp.offer_price IS NOT NULL AND sp.offer_price >= 0
+          AND sp.offer_price < p.price
+          AND (sp.starts_at IS NULL OR sp.starts_at <= CURRENT_DATE)
+          AND (sp.ends_at IS NULL OR sp.ends_at >= CURRENT_DATE)
+        ORDER BY sp.offer_price ASC, sp.sort_order ASC, sp.id DESC
+        LIMIT 1
+      ) promo ON TRUE
+      ORDER BY p.id DESC
+    `);
     res.json(result.rows);
   } catch (error) {
     res.status(500).json({ error: 'सामान लोड नहीं हो सका' });
@@ -467,10 +500,24 @@ if (!allowedPaymentMethods.includes(payment_method)) {
         throw new Error('गलत सामान या मात्रा');
       }
 
-      const product = await client.query(
-  'SELECT id, name, price, stock, cost_price FROM products WHERE id = $1 AND active = 1 FOR UPDATE',
-  [productId]
-);
+      const product = await client.query(`
+        SELECT p.id, p.name, COALESCE(promo.offer_price, p.price) AS price,
+               p.stock, p.cost_price
+        FROM products p
+        LEFT JOIN LATERAL (
+          SELECT sp.offer_price
+          FROM storefront_promotions sp
+          WHERE sp.product_id = p.id AND sp.active = TRUE
+            AND sp.offer_price IS NOT NULL AND sp.offer_price >= 0
+            AND sp.offer_price < p.price
+            AND (sp.starts_at IS NULL OR sp.starts_at <= CURRENT_DATE)
+            AND (sp.ends_at IS NULL OR sp.ends_at >= CURRENT_DATE)
+          ORDER BY sp.offer_price ASC, sp.sort_order ASC, sp.id DESC
+          LIMIT 1
+        ) promo ON TRUE
+        WHERE p.id = $1 AND p.active = 1
+        FOR UPDATE OF p
+      `, [productId]);
 
       if (product.rowCount === 0) throw new Error('सामान उपलब्ध नहीं है');
 
@@ -687,44 +734,44 @@ app.get('/api/admin/stats', requireAdmin, async (req, res) => {
     const result = await pool.query(`
       SELECT
         COUNT(*) FILTER (
-          WHERE created_at::date = CURRENT_DATE
+          WHERE created_at::date = CURRENT_DATE AND id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
         ) AS today_orders,
 
         COALESCE(
           SUM(total + delivery_fee) FILTER (
-            WHERE created_at::date = CURRENT_DATE AND BTRIM(status) != 'रद्द'
+            WHERE created_at::date = CURRENT_DATE AND id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0) AND BTRIM(status) != 'रद्द'
           ), 0
         ) AS today_sales,
 
         COUNT(*) FILTER (
-          WHERE created_at >= date_trunc('week', CURRENT_DATE)
+          WHERE created_at >= date_trunc('week', CURRENT_DATE) AND id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
         ) AS weekly_orders,
 
         COALESCE(
           SUM(total + delivery_fee) FILTER (
-            WHERE created_at >= date_trunc('week', CURRENT_DATE) AND BTRIM(status) != 'रद्द'
+            WHERE created_at >= date_trunc('week', CURRENT_DATE) AND id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0) AND BTRIM(status) != 'रद्द'
           ), 0
         ) AS weekly_sales,
 
         COUNT(*) FILTER (
-          WHERE created_at >= date_trunc('month', CURRENT_DATE)
+          WHERE created_at >= date_trunc('month', CURRENT_DATE) AND id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
         ) AS monthly_orders,
 
         COALESCE(
           SUM(total + delivery_fee) FILTER (
-            WHERE created_at >= date_trunc('month', CURRENT_DATE) AND BTRIM(status) != 'रद्द'
+            WHERE created_at >= date_trunc('month', CURRENT_DATE) AND id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0) AND BTRIM(status) != 'रद्द'
           ), 0
         ) AS monthly_sales,
-COUNT(*) FILTER (WHERE BTRIM(status) = 'नया') AS new_status_orders,
-COUNT(*) FILTER (WHERE BTRIM(status) = 'स्वीकार') AS accepted_orders,
-COUNT(*) FILTER (WHERE BTRIM(status) = 'तैयार') AS ready_orders,
-COUNT(*) FILTER (WHERE BTRIM(status) = 'रास्ते में') AS on_the_way_orders,
-COUNT(*) FILTER (WHERE BTRIM(status) = 'डिलीवर') AS delivered_orders,
-COUNT(*) FILTER (WHERE BTRIM(status) = 'रद्द') AS cancelled_orders,
-        COUNT(*) AS total_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'नया' AND id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)) AS new_status_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'स्वीकार' AND id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)) AS accepted_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'तैयार' AND id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)) AS ready_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'रास्ते में' AND id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)) AS on_the_way_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'डिलीवर' AND id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)) AS delivered_orders,
+COUNT(*) FILTER (WHERE BTRIM(status) = 'रद्द' AND id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)) AS cancelled_orders,
+        COUNT(*) FILTER (WHERE id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)) AS total_orders,
 
         COALESCE(
-          SUM(total + delivery_fee) FILTER (WHERE BTRIM(status) != 'रद्द'), 0
+          SUM(total + delivery_fee) FILTER (WHERE BTRIM(status) != 'रद्द' AND id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)), 0
         ) AS total_sales
 
       FROM orders
@@ -740,7 +787,7 @@ COUNT(*) FILTER (WHERE BTRIM(status) = 'रद्द') AS cancelled_orders,
     INTERVAL '1 day'
   ) AS d(day)
   LEFT JOIN orders o
-    ON o.created_at::date = d.day::date AND BTRIM(o.status) != 'रद्द'
+    ON o.created_at::date = d.day::date AND BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
   GROUP BY d.day
   ORDER BY d.day
 `);
@@ -774,7 +821,7 @@ app.get('/api/admin/monthly-profit', requireAdmin, async (req, res) => {
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       LEFT JOIN products p ON p.id = oi.product_id
-      WHERE BTRIM(o.status) != 'रद्द'
+      WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
       GROUP BY DATE_TRUNC('month', o.created_at)
       ORDER BY DATE_TRUNC('month', o.created_at)
     `);
@@ -814,7 +861,7 @@ app.get('/api/admin/profit-range', requireAdmin, async (req, res) => {
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       LEFT JOIN products p ON p.id = oi.product_id
-      WHERE BTRIM(o.status) != 'रद्द'
+      WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
         AND o.created_at >= $1::date
         AND o.created_at < ($2::date + INTERVAL '1 day')
     `, [from, to]);
@@ -849,7 +896,7 @@ app.get('/api/admin/profit-by-date', requireAdmin, async (req, res) => {
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       LEFT JOIN products p ON p.id = oi.product_id
-      WHERE BTRIM(o.status) != 'रद्द'
+      WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
         AND o.created_at >= $1::date
         AND o.created_at < ($1::date + INTERVAL '1 day')
     `, [date]);
@@ -874,7 +921,7 @@ app.get('/api/admin/profit', requireAdmin, async (req, res) => {
       FROM order_items oi
 JOIN orders o ON o.id = oi.order_id
 LEFT JOIN products p ON p.id = oi.product_id
-      WHERE BTRIM(o.status) != 'रद्द'
+      WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
     `);
 const dailyProfit = await pool.query(`
   SELECT
@@ -890,7 +937,7 @@ const dailyProfit = await pool.query(`
   FROM order_items oi
   JOIN orders o ON o.id = oi.order_id
   LEFT JOIN products p ON p.id = oi.product_id
-  WHERE BTRIM(o.status) != 'रद्द'
+  WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
     AND o.created_at >= CURRENT_DATE
 `);
 
@@ -908,7 +955,7 @@ const weeklyProfit = await pool.query(`
   FROM order_items oi
   JOIN orders o ON o.id = oi.order_id
   LEFT JOIN products p ON p.id = oi.product_id
-  WHERE BTRIM(o.status) != 'रद्द'
+  WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
     AND o.created_at >= DATE_TRUNC('week', CURRENT_DATE)
 `);
 
@@ -926,7 +973,7 @@ const monthlyProfit = await pool.query(`
   FROM order_items oi
   JOIN orders o ON o.id = oi.order_id
   LEFT JOIN products p ON p.id = oi.product_id
-  WHERE BTRIM(o.status) != 'रद्द'
+  WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
     AND o.created_at >= DATE_TRUNC('month', CURRENT_DATE)
 `);
     const products = await pool.query(`
@@ -939,7 +986,7 @@ const monthlyProfit = await pool.query(`
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       LEFT JOIN products p ON p.id = oi.product_id
-      WHERE BTRIM(o.status) != 'रद्द'
+      WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
       GROUP BY LOWER(TRIM(oi.product_name))
       ORDER BY gross_profit DESC
     `);
@@ -965,7 +1012,7 @@ app.get('/api/admin/top-products', requireAdmin, async (req, res) => {
         SUM(oi.price * oi.quantity) AS total_sales
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
-      WHERE BTRIM(o.status) != 'रद्द'
+      WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
       GROUP BY LOWER(TRIM(oi.product_name))
       ORDER BY total_quantity DESC
       LIMIT 10
