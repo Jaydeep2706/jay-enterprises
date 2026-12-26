@@ -240,6 +240,7 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
 <script>
 let products=[];
 let popularProducts=[];
+let orderHistoryRows=[];
 let cart={};
 try{cart=JSON.parse(localStorage.getItem('jayCart')||'{}')||{};}catch(e){cart={};}
 let searchText='';
@@ -260,11 +261,11 @@ function showProductDetails(id){
   content.innerHTML=`${p.image?`<img class="modal-product-image" src="${safe(p.image)}" alt="${safe(p.name)}">`:'<div class="modal-product-image" style="display:grid;place-items:center;font-size:70px">🛍️</div>'}
     <h2 id="modalProductName">${safe(p.name||'सामान')}</h2>
     ${p.name_en?`<p>${safe(p.name_en)}</p>`:''}
-    <p class="price">₹${Number(p.price||0).toFixed(2)}</p>
+    ${productPriceMarkup(p)}
     <p>कैटेगरी: ${safe(p.category||productCategory(p))}</p>
     <p>उपलब्ध स्टॉक: ${Number(p.stock)||0} नग</p>
     <p>डिलीवरी: ₹500 से अधिक की खरीदारी पर मुफ्त; ₹500 तक ₹10।</p>
-    <button type="button" ${Number(p.stock)>0?'':'disabled'} onclick="addCart(${Number(p.id)});closeProductDetails()">कार्ट में जोड़ें</button>`;
+    ${Number(p.stock)>0?`<button type="button" onclick="addCart(${Number(p.id)});closeProductDetails()">कार्ट में जोड़ें</button>`:`<button type="button" style="background:#0b8f50" onclick="requestRestock(${Number(p.id)})">WhatsApp पर स्टॉक पूछें</button>`}`;
   const modal=document.getElementById('productModal');modal.hidden=false;
 }
 function closeProductDetails(){document.getElementById('productModal').hidden=true;}
@@ -318,7 +319,8 @@ async function renderOrderHistory(){
       <div class="history-item"><b>रद्द</b><h3>${Number(x.cancelled_orders||0)}</h3></div>
     </div>`;
     if(!data.orders?.length){box.innerHTML=summary+'<p>इस मोबाइल नंबर से अभी कोई ऑर्डर नहीं मिला।</p>';return;}
-    const cards=data.orders.map(o=>{
+    orderHistoryRows = Array.isArray(data.orders) ? data.orders : [];
+    const cards=orderHistoryRows.map((o,index)=>{
       const items=(o.items||[]).map(it=>`${safe(it.product_name)} × ${Number(it.quantity)} (${money(Number(it.price)*Number(it.quantity))})`).join('<br>');
       const grand=Number(o.total||0)+Number(o.delivery_fee||0);
       return `<div class="history-item" style="margin:10px 0;padding:12px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
@@ -326,7 +328,7 @@ async function renderOrderHistory(){
         <p style="margin:7px 0">${items||'सामान का विवरण उपलब्ध नहीं'}</p>
         <b>सामान: ${money(o.total)} | डिलीवरी: ${money(o.delivery_fee)} | कुल: ${money(grand)}</b><br>
         <b>स्थिति: ${safe(o.status||'नया')}</b></div>
-        <button type="button" style="margin-top:9px" onclick="prefillTrack('${safe(o.id)}','${safe(phone)}')">ऑर्डर ट्रैक करें</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px"><button type="button" style="flex:1;min-width:130px" onclick="reorderPreviousOrder(${index})">🛒 फिर से ऑर्डर करें</button><button type="button" style="flex:1;min-width:130px;background:#52627a" onclick="prefillTrack('${safe(o.id)}','${safe(phone)}')">📦 ऑर्डर ट्रैक करें</button></div>
       </div>`;
     }).join('');
     box.innerHTML=summary+cards;
@@ -336,6 +338,25 @@ function loadOrderHistory(){
   const phone=document.getElementById('historyPhone')?.value.trim()||'';
   if(!/^\d{10}$/.test(phone)){alert('कृपया 10 अंकों का सही मोबाइल नंबर भरें।');return;}
   renderOrderHistory();
+}
+function reorderPreviousOrder(index){
+  const order=orderHistoryRows[Number(index)];
+  if(!order || !Array.isArray(order.items)){alert('इस ऑर्डर का सामान विवरण उपलब्ध नहीं है।');return;}
+  if(!products.length){alert('सामान की सूची लोड हो रही है। कृपया थोड़ी देर बाद फिर प्रयास करें।');return;}
+  let added=0;const skipped=[];
+  for(const item of order.items){
+    let p=products.find(x=>Number(x.id)===Number(item.product_id));
+    if(!p && item.product_name){p=products.find(x=>String(x.name||'').trim().toLocaleLowerCase('hi-IN')===String(item.product_name).trim().toLocaleLowerCase('hi-IN'));}
+    if(!p || Number(p.stock)<=0){skipped.push(item.product_name||'एक सामान');continue;}
+    const current=Number(cart[p.id])||0;
+    const requested=Math.max(1,Number(item.quantity)||1);
+    const next=Math.min(Number(p.stock),current+requested);
+    if(next>current){cart[p.id]=next;added+=next-current;}else{skipped.push(p.name);}
+  }
+  saveCart();showCart();
+  document.getElementById('cartPanel')?.scrollIntoView({behavior:'smooth',block:'start'});
+  const note=skipped.length?' कुछ सामान स्टॉक में नहीं होने के कारण नहीं जुड़ पाए: '+skipped.join(', '):'';
+  alert(added?`${added} नग सामान कार्ट में जोड़ दिया गया।${note}`:`कोई सामान कार्ट में नहीं जुड़ सका।${note}`);
 }
 function prefillTrack(id,phone){
   document.getElementById('trackOrderId').value=id;
@@ -353,7 +374,7 @@ function shopMenuGo(id){
   document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function featureCard(p){
-  return `<article class="feature-product">${p.image?`<img src="${safe(p.image)}" alt="${safe(p.name)}" loading="lazy">`:'<div style="font-size:42px;padding:18px">🛍️</div>'}<b>${safe(p.name||'सामान')}</b><strong>₹${Number(p.price||0).toFixed(2)}</strong><button type="button" onclick="addCart(${Number(p.id)})" ${Number(p.stock)>0?'':'disabled'}>${Number(p.stock)>0?'🛒 कार्ट में जोड़ें':'स्टॉक समाप्त'}</button></article>`;
+  return `<article class="feature-product">${p.image?`<img src="${safe(p.image)}" alt="${safe(p.name)}" loading="lazy">`:'<div style="font-size:42px;padding:18px">🛍️</div>'}<b>${safe(p.name||'सामान')}</b>${productPriceMarkup(p)}<button type="button" onclick="addCart(${Number(p.id)})" ${Number(p.stock)>0?'':'disabled'}>${Number(p.stock)>0?'🛒 कार्ट में जोड़ें':'स्टॉक समाप्त'}</button></article>`;
 }
 function renderFeatureProducts(){
   const fresh=[...products].sort((a,b)=>Number(b.id)-Number(a.id)).slice(0,4);
@@ -377,20 +398,28 @@ function renderPromotions(rows){
   const featured=rows.filter(p=>p.kind==='featured');
   const offerPanel=document.getElementById('todayOffersPanel');
   const offerBox=document.getElementById('todayOffers');
-  if(offers.length){offerBox.innerHTML=offers.map(p=>`<article class="promo-card">${p.image_url?`<img src="${safe(p.image_url)}" alt="${safe(p.title)}" loading="lazy" style="max-width:100%;max-height:190px;object-fit:contain">`:''}<h3>🔥 ${safe(p.title)}</h3>${p.description?`<p>${safe(p.description)}</p>`:''}${p.regular_price!=null&&p.offer_price!=null?`<p><s>₹${Number(p.regular_price).toFixed(2)}</s> <strong>₹${Number(p.offer_price).toFixed(2)}</strong> <b>${Number(p.discount_percent)||0}% छूट</b></p>`:''}</article>`).join('');offerPanel.hidden=false;}else{offerPanel.hidden=true;}
+  if(offers.length){offerBox.innerHTML=offers.map(p=>{
+    const productName=p.product_name||p.manual_product_name||'';
+    const regular=Number(p.display_regular_price??p.regular_price??p.product_price??0);
+    const offer=Number(p.offer_price||0),hasDiscount=offer>0&&regular>offer;
+    const discount=Number(p.discount_percent||0),stock=Number(p.product_stock)||0;
+    const priceHtml=regular>0?(hasDiscount?`<p><del style="color:#8993a2">₹${regular.toFixed(2)}</del> <strong style="color:#087a32">₹${offer.toFixed(2)}</strong> <small style="color:#d12b35;font-weight:900">${discount}% छूट</small></p>`:`<p><strong>₹${regular.toFixed(2)}</strong></p>`):'';
+    const canBuy=!!p.product_id&&p.can_add_to_cart===true&&stock>0;
+    return `<article class="promo-card"><h3>🔥 ${safe(p.title)}</h3>${p.description?`<p>${safe(p.description)}</p>`:''}${p.image_url?`<img src="${safe(p.image_url)}" alt="${safe(p.title)}" loading="lazy">`:''}${productName?`<b>${safe(productName)}</b>`:''}${priceHtml}${canBuy?`<button type="button" onclick="addCart(${Number(p.product_id)})">🛒 अभी खरीदें</button>`:(p.product_id?'<small style="color:#b42318">स्टॉक उपलब्ध नहीं</small>':'')}</article>`;
+  }).join('');offerPanel.hidden=false;}else{offerPanel.hidden=true;}
   const featurePanel=document.getElementById('featuredPromosPanel');
   const featureBox=document.getElementById('featuredPromos');
-  const valid=featured.filter(p=>p.product_name||p.manual_product_name||p.title);
-  if(valid.length){featureBox.innerHTML=valid.map(p=>{
-    const id=Number(p.product_id)||0,stock=Number(p.product_stock)||0;
+  if(featured.length){featureBox.innerHTML=featured.map(p=>{
+    const id=Number(p.product_id||0),stock=Number(p.product_stock)||0;
     const photo=p.image_url||p.product_image||'';
-    const name=p.product_name||p.manual_product_name||p.title;
+    const productName=p.product_name||p.manual_product_name||'';
     const regular=Number(p.display_regular_price??p.regular_price??p.product_price??0);
-    const offer=Number(p.offer_price);
-    const hasDiscount=Number.isFinite(offer)&&offer>=0&&regular>0&&offer<regular;
-    const priceHtml=hasDiscount?`<p><s>₹${regular.toFixed(2)}</s> <strong>₹${offer.toFixed(2)}</strong> <b style="color:#087443">${Number(p.discount_percent)||Math.round((regular-offer)*100/regular)}% छूट</b></p>`:(regular>0?`<strong>₹${regular.toFixed(2)}</strong>`:'');
-    const button=id&&p.can_add_to_cart&&stock>0?`<button type="button" onclick="addCart(${id})">🛒 अभी खरीदें</button>`:'';
-    return `<article class="promo-feature">${photo?`<img src="${safe(photo)}" alt="${safe(name)}" loading="lazy">`:'<div style="font-size:42px;padding:20px">🛍️</div>'}<h3>${safe(p.title||name)}</h3><b>${safe(name)}</b><p>${p.description?safe(p.description):''}</p>${priceHtml}${id?`<p>उपलब्ध स्टॉक: ${stock}</p>`:''}${button}</article>`;
+    const offer=Number(p.offer_price||0);
+    const hasDiscount=offer>0 && regular>offer;
+    const discount=Number(p.discount_percent||0);
+    const priceHtml=regular>0?(hasDiscount?`<p><del style="color:#8993a2">₹${regular.toFixed(2)}</del> <strong style="color:#087a32">₹${offer.toFixed(2)}</strong> <small style="color:#d12b35;font-weight:900">${discount}% छूट</small></p>`:`<p><strong>₹${regular.toFixed(2)}</strong></p>`):'';
+    const canBuy=!!p.product_id && p.can_add_to_cart===true && stock>0;
+    return `<article class="promo-feature">${photo?`<img src="${safe(photo)}" alt="${safe(productName||p.title)}" loading="lazy">`:'<div style="font-size:42px;padding:20px">🛍️</div>'}<h3>${safe(p.title||productName||'विशेष विज्ञापन')}</h3>${productName?`<b>${safe(productName)}</b>`:''}<p>${p.description?safe(p.description):''}</p>${priceHtml}${p.product_id?`<p>उपलब्ध स्टॉक: ${stock}</p>`:''}${canBuy?`<button type="button" onclick="addCart(${id})">🛒 अभी खरीदें</button>`:(p.product_id?'<p style="color:#b42318;font-weight:700">स्टॉक उपलब्ध नहीं</p>':'')}</article>`;
   }).join('');featurePanel.hidden=false;}else{featurePanel.hidden=true;}
 }
 async function loadPromotions(){
@@ -483,6 +512,17 @@ function toggleFavoritesFilter(){
 function openWhatsAppHelp(){
   window.open('https://wa.me/917389253333?text='+encodeURIComponent('नमस्ते जय इंटरप्राइजेस, मुझे सहायता चाहिए।'),'_blank');
 }
+function requestRestock(id){
+  const p=products.find(x=>Number(x.id)===Number(id));
+  if(!p)return;
+  const message=`नमस्ते जय इंटरप्राइजेस, मुझे ${p.name} चाहिए। अभी स्टॉक उपलब्ध नहीं दिख रहा है। कृपया स्टॉक आने पर जानकारी दें।`;
+  window.open('https://wa.me/917389253333?text='+encodeURIComponent(message),'_blank');
+}
+function productPriceMarkup(p){
+  const price=Number(p.price||0),regular=Number(p.regular_price||price),discount=Number(p.discount_percent||0);
+  if(discount>0 && regular>price) return `<div class="price"><del style="font-size:13px;color:#8b95a5;font-weight:500">₹${regular.toFixed(2)}</del> <strong style="color:#087a32">₹${price.toFixed(2)}</strong> <small style="color:#d12b35;font-weight:900">${discount}% छूट</small></div>`;
+  return `<div class="price">₹${price.toFixed(2)}</div>`;
+}
 
 function showProducts(){
   const area = document.getElementById('products');
@@ -528,7 +568,7 @@ function showProducts(){
               : ''
             }
 
-            <p class="price">${Number(p.discount_percent)>0?`<s style="color:#64748b;font-size:.9em">₹${Number(p.regular_price||0).toFixed(2)}</s> `:''}₹${(Number(p.price) || 0).toFixed(2)}${Number(p.discount_percent)>0?` <b style="color:#087443;font-size:.85em">${Number(p.discount_percent)}% छूट</b>`:''}</p>
+            ${productPriceMarkup(p)}
             <p class="product-stock">
               उपलब्ध स्टॉक: ${Number(p.stock) || 0} नग
             </p>
@@ -537,7 +577,7 @@ function showProducts(){
               <button type="button" class="favorite-btn ${favorites.has(Number(p.id))?'active':''}" aria-label="पसंदीदा में जोड़ें" onclick="toggleFavorite(${Number(p.id)})">${favorites.has(Number(p.id))?'♥':'♡'}</button>
               ${Number(p.stock) > 0
                 ? `<button class="add-cart-btn" onclick="addCart(${Number(p.id)})">🛒 कार्ट में जोड़ें</button>`
-                : `<button class="add-cart-btn" disabled>स्टॉक समाप्त</button>`
+                : `<button class="add-cart-btn" style="background:#0b8f50" onclick="requestRestock(${Number(p.id)})">स्टॉक आने पर पूछें</button>`
               }
             </div>
             <button type="button" class="detail-btn" onclick="showProductDetails(${Number(p.id)})">विवरण देखें</button>
@@ -599,7 +639,7 @@ if(!p)return '';
 const amount=Number(p.price)*cart[id];
 total+=amount;
 return `<div class="cart-item">
-<span>${safe(p.name)} × ${cart[id]} = ₹${amount.toFixed(2)}</span>
+<span>${safe(p.name)} × ${cart[id]} = ₹${amount.toFixed(2)}${Number(p.discount_percent)>0?` <small style="color:#087a32">(${Number(p.discount_percent)}% छूट)</small>`:''}</span>
 <span>
 <button type="button" onclick="changeQty(${Number(id)},-1)">−</button>
 <button type="button" onclick="changeQty(${Number(id)},1)">+</button>
