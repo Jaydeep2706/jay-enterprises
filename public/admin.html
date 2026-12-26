@@ -277,9 +277,14 @@ button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
   <select id="promoKind"><option value="offer">🔥 खास ऑफर</option><option value="featured">🌟 विशेष प्रोडक्ट का विज्ञापन</option></select>
   <label>शीर्षक</label><input id="promoTitle" maxlength="120" placeholder="जैसे: आज की खास बचत">
   <label>ऑफर / विज्ञापन की जानकारी</label><textarea id="promoDescription" rows="3" maxlength="600" placeholder="पूरी जानकारी लिखें; केवल 8 जैसे अंक नहीं"></textarea>
-  <label>विशेष प्रोडक्ट (केवल विज्ञापन के लिए)</label><select id="promoProduct"><option value="">प्रोडक्ट चुनें (वैकल्पिक)</option></select>
-  <label>विज्ञापन फोटो (वैकल्पिक)</label><input id="promoImageFile" type="file" accept="image/*">
+  <label>दुकान में उपलब्ध सामान चुनें (फोटो और कीमत अपने आप आएगी)</label><select id="promoProduct" onchange="onPromoProductChange()"><option value="">सूची से चुनें या नीचे मैन्युअल जानकारी भरें</option></select>
+  <label>प्रोडक्ट का नाम (सूची में न हो तो यहाँ लिखें)</label><input id="promoProductName" maxlength="120" placeholder="जैसे: चावल">
+  <label>सामान की सामान्य कीमत (₹)</label><input id="promoRegularPrice" type="number" min="0" step="0.01" placeholder="जैसे: 60">
+  <label>ऑफर कीमत (₹)</label><input id="promoOfferPrice" type="number" min="0" step="0.01" placeholder="जैसे: 30">
+  <div id="promoDiscountPreview" style="font-weight:700;color:#087443;margin:6px 0"></div>
+  <label>फोटो (सूची वाले सामान की फोटो अपने आप आएगी; नहीं हो तो मोबाइल गैलरी से चुनें)</label><input id="promoImageFile" type="file" accept="image/*" onchange="previewPromoImage()">
   <input id="promoImageUrl" type="hidden">
+  <img id="promoImagePreview" alt="ऑफर फोटो प्रीव्यू" style="display:none;max-width:150px;max-height:130px;object-fit:contain;border-radius:10px;margin:8px 0">
   <label>शुरू होने की तारीख (वैकल्पिक)</label><input id="promoStart" type="date">
   <label>समाप्त होने की तारीख (वैकल्पिक)</label><input id="promoEnd" type="date">
   <label>क्रम (छोटा अंक पहले दिखेगा)</label><input id="promoOrder" type="number" value="0">
@@ -1106,6 +1111,7 @@ async function deleteProduct(id){
 }
 
   checkLogin();
+  ['promoRegularPrice','promoOfferPrice'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',promoDiscountText);});
   function escapeHtml(value){
   return String(value ?? '').replace(/[&<>"']/g,c=>({
     '&':'&amp;',
@@ -1117,29 +1123,66 @@ async function deleteProduct(id){
   }
   
 
+function promoDiscountText(){
+  const regular=Number($('promoRegularPrice').value), offer=Number($('promoOfferPrice').value);
+  const out=$('promoDiscountPreview');
+  if(regular>0 && offer>=0 && offer<regular){
+    out.textContent=`छूट: ${Math.round((regular-offer)*100/regular)}%`;
+  }else if($('promoOfferPrice').value){
+    out.textContent='ऑफर कीमत सामान्य कीमत से कम होनी चाहिए।';
+  }else out.textContent='';
+}
+function showPromoImage(url){
+  const img=$('promoImagePreview');
+  if(url){img.src=url;img.style.display='block';}
+  else{img.removeAttribute('src');img.style.display='none';}
+}
+function onPromoProductChange(){
+  const id=$('promoProduct').value;
+  const p=(window._jayAdminProducts||[]).find(x=>String(x.id)===String(id));
+  if(!p){$('promoProductName').value='';$('promoRegularPrice').value='';$('promoImageUrl').value='';showPromoImage('');promoDiscountText();return;}
+  $('promoProductName').value=p.name||'';
+  $('promoRegularPrice').value=Number(p.price||0).toFixed(2);
+  $('promoImageUrl').value=p.image||'';
+  showPromoImage(p.image||'');
+  promoDiscountText();
+}
+function previewPromoImage(){
+  const file=$('promoImageFile').files[0];
+  if(file){const localUrl=URL.createObjectURL(file);showPromoImage(localUrl);}
+  else showPromoImage($('promoImageUrl').value);
+}
 async function loadPromotions(){
   try{
     const [rows, products] = await Promise.all([api('/api/admin/promotions'),api('/api/admin/products')]);
     window._jayPromotionRows = rows;
+    window._jayAdminProducts = products.filter(p=>Number(p.active)===1 && Number(p.stock)>0);
     const select=$('promoProduct');
     const chosen=select.value;
-    select.innerHTML='<option value="">प्रोडक्ट चुनें (वैकल्पिक)</option>'+products.map(p=>`<option value="${Number(p.id)}">${escapeHtml(p.name)} — ₹${Number(p.price).toFixed(2)}</option>`).join('');
+    select.innerHTML='<option value="">सूची से चुनें या मैन्युअल जानकारी भरें</option>'+window._jayAdminProducts.map(p=>`<option value="${Number(p.id)}">${escapeHtml(p.name)} — ₹${Number(p.price).toFixed(2)} (स्टॉक ${Number(p.stock)||0})</option>`).join('');
     if(chosen)select.value=chosen;
     $('promotionList').innerHTML=rows.map(p=>`<div class="item">
+      ${p.image_url||p.linked_product_image?`<img src="${escapeHtml(p.image_url||p.linked_product_image)}" alt="" style="width:90px;height:70px;object-fit:contain;border-radius:8px">`:''}
       <b>${p.kind==='offer'?'🔥 ऑफर':'🌟 विशेष प्रोडक्ट'}: ${escapeHtml(p.title)}</b><br>
       ${escapeHtml(p.description||'')}
-      ${p.product_name?`<br><b>प्रोडक्ट:</b> ${escapeHtml(p.product_name)} — ₹${Number(p.product_price||0).toFixed(2)}`:''}
+      ${p.product_name||p.linked_product_name?`<br><b>प्रोडक्ट:</b> ${escapeHtml(p.product_name||p.linked_product_name)}`:''}
+      ${p.regular_price!=null?`<br><s>₹${Number(p.regular_price).toFixed(2)}</s> <b>₹${Number(p.offer_price||0).toFixed(2)}</b> (${Number(p.regular_price)>0?Math.round((Number(p.regular_price)-Number(p.offer_price||0))*100/Number(p.regular_price)):0}% छूट)`:''}
       <br><b>स्थिति:</b> ${p.active?'चालू':'बंद'} | <b>तारीख:</b> ${p.starts_at?String(p.starts_at).slice(0,10):'तुरंत'} से ${p.ends_at?String(p.ends_at).slice(0,10):'अनिश्चित'} तक
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="editPromotionById(${Number(p.id)})">✏️ बदलें</button><button type="button" style="background:#c62828" onclick="deletePromotion(${Number(p.id)})">हटाएँ</button></div>
     </div>`).join('')||'अभी कोई ऑफर या विज्ञापन नहीं जोड़ा गया है।';
   }catch(e){$('promotionList').textContent='सूची लोड नहीं हुई: '+e.message;}
 }
 function resetPromotionForm(){
-  $('promoId').value='';$('promoKind').value='offer';$('promoTitle').value='';$('promoDescription').value='';$('promoProduct').value='';$('promoImageFile').value='';$('promoImageUrl').value='';$('promoStart').value='';$('promoEnd').value='';$('promoOrder').value='0';$('promoActive').checked=true;$('promoMessage').textContent='';
+  $('promoId').value='';$('promoKind').value='offer';$('promoTitle').value='';$('promoDescription').value='';$('promoProduct').value='';$('promoProductName').value='';$('promoRegularPrice').value='';$('promoOfferPrice').value='';$('promoImageFile').value='';$('promoImageUrl').value='';showPromoImage('');$('promoStart').value='';$('promoEnd').value='';$('promoOrder').value='0';$('promoActive').checked=true;$('promoMessage').textContent='';promoDiscountText();
 }
 function editPromotionById(id){const p=(window._jayPromotionRows||[]).find(x=>Number(x.id)===Number(id));if(p)editPromotion(p);}
 function editPromotion(p){
-  $('promoId').value=p.id;$('promoKind').value=p.kind;$('promoTitle').value=p.title||'';$('promoDescription').value=p.description||'';$('promoProduct').value=p.product_id||'';$('promoImageUrl').value=p.image_url||'';$('promoStart').value=p.starts_at?String(p.starts_at).slice(0,10):'';$('promoEnd').value=p.ends_at?String(p.ends_at).slice(0,10):'';$('promoOrder').value=p.sort_order||0;$('promoActive').checked=!!p.active;$('promoMessage').textContent='चुना हुआ रिकॉर्ड बदल सकते हैं।';window.scrollTo({top:$('promotionsPanel').offsetTop,behavior:'smooth'});
+  $('promoId').value=p.id;$('promoKind').value=p.kind;$('promoTitle').value=p.title||'';$('promoDescription').value=p.description||'';$('promoProduct').value=p.product_id||'';
+  $('promoProductName').value=p.product_name||p.linked_product_name||'';
+  $('promoRegularPrice').value=p.regular_price??p.linked_product_price??'';
+  $('promoOfferPrice').value=p.offer_price??'';
+  $('promoImageUrl').value=p.image_url||p.linked_product_image||'';showPromoImage($('promoImageUrl').value);
+  $('promoImageFile').value='';$('promoStart').value=p.starts_at?String(p.starts_at).slice(0,10):'';$('promoEnd').value=p.ends_at?String(p.ends_at).slice(0,10):'';$('promoOrder').value=p.sort_order||0;$('promoActive').checked=!!p.active;$('promoMessage').textContent='चुना हुआ रिकॉर्ड बदल सकते हैं।';promoDiscountText();window.scrollTo({top:$('promotionsPanel').offsetTop,behavior:'smooth'});
 }
 async function savePromotion(){
   const msg=$('promoMessage');
@@ -1147,11 +1190,18 @@ async function savePromotion(){
     const title=$('promoTitle').value.trim();if(!title)throw new Error('शीर्षक लिखें');
     let imageUrl=$('promoImageUrl').value;
     const file=$('promoImageFile').files[0];if(file)imageUrl=await uploadProductImage(file);
-    const payload={id:Number($('promoId').value)||undefined,kind:$('promoKind').value,title,description:$('promoDescription').value.trim(),product_id:$('promoProduct').value||null,image_url:imageUrl,starts_at:$('promoStart').value||null,ends_at:$('promoEnd').value||null,sort_order:Number($('promoOrder').value)||0,active:$('promoActive').checked};
+    const regular=$('promoRegularPrice').value, offer=$('promoOfferPrice').value;
+    if(regular!=='' && offer!=='' && Number(offer)>=Number(regular))throw new Error('ऑफर कीमत सामान्य कीमत से कम होनी चाहिए');
+    const productId=$('promoProduct').value||null;
+    const productName=$('promoProductName').value.trim();
+    if($('promoKind').value==='featured' && !productName)throw new Error('प्रोडक्ट का नाम लिखें या सूची से चुनें');
+    if($('promoKind').value==='featured' && !productId && !imageUrl)throw new Error('सूची में सामान नहीं है तो उसकी फोटो मोबाइल गैलरी से चुनें');
+    const payload={id:Number($('promoId').value)||undefined,kind:$('promoKind').value,title,description:$('promoDescription').value.trim(),product_id:productId,product_name:productName,regular_price:regular===''?null:Number(regular),offer_price:offer===''?null:Number(offer),image_url:imageUrl,starts_at:$('promoStart').value||null,ends_at:$('promoEnd').value||null,sort_order:Number($('promoOrder').value)||0,active:$('promoActive').checked};
     const result=await api('/api/admin/promotions',{method:'POST',body:JSON.stringify(payload)});
     msg.textContent=result.message||'सेव हो गया';resetPromotionForm();await loadPromotions();
   }catch(e){msg.textContent=e.message;}
 }
+
 async function deletePromotion(id){
   if(!confirm('क्या यह ऑफर/विज्ञापन हटाना चाहते हैं?'))return;
   try{await api('/api/admin/promotions/'+id,{method:'DELETE'});await loadPromotions();}catch(e){alert(e.message);}
