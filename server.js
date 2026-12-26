@@ -134,6 +134,9 @@ async function initDatabase() {
       ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT '',
       ADD COLUMN IF NOT EXISTS description TEXT DEFAULT '',
       ADD COLUMN IF NOT EXISTS product_id INTEGER,
+      ADD COLUMN IF NOT EXISTS product_name TEXT DEFAULT '',
+      ADD COLUMN IF NOT EXISTS regular_price NUMERIC(10,2),
+      ADD COLUMN IF NOT EXISTS offer_price NUMERIC(10,2),
       ADD COLUMN IF NOT EXISTS image_url TEXT DEFAULT '',
       ADD COLUMN IF NOT EXISTS active BOOLEAN DEFAULT TRUE,
       ADD COLUMN IF NOT EXISTS starts_at DATE,
@@ -260,9 +263,22 @@ app.get('/api/promotions', async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT sp.id, sp.kind, sp.title, sp.description, sp.product_id,
+             sp.product_name AS manual_product_name,
+             sp.regular_price, sp.offer_price,
+             CASE
+               WHEN COALESCE(sp.regular_price, p.price, 0) > 0
+                AND COALESCE(sp.offer_price, 0) > 0
+                AND COALESCE(sp.offer_price, 0) < COALESCE(sp.regular_price, p.price, 0)
+               THEN ROUND((1 - (sp.offer_price / COALESCE(sp.regular_price, p.price))) * 100)::int
+               ELSE 0
+             END AS discount_percent,
              sp.image_url, sp.starts_at, sp.ends_at, sp.sort_order,
-             p.name AS product_name, p.name_en AS product_name_en,
-             p.price AS product_price, p.image AS product_image, p.stock AS product_stock
+             COALESCE(NULLIF(sp.product_name, ''), p.name) AS product_name,
+             p.name_en AS product_name_en,
+             COALESCE(sp.regular_price, p.price) AS display_regular_price,
+             p.price AS product_price, p.image AS product_image,
+             p.stock AS product_stock,
+             (p.id IS NOT NULL AND p.active = 1 AND COALESCE(p.stock, 0) > 0) AS can_add_to_cart
       FROM storefront_promotions sp
       LEFT JOIN products p ON p.id = sp.product_id AND p.active = 1
       WHERE sp.active = TRUE
@@ -280,7 +296,9 @@ app.get('/api/promotions', async (req, res) => {
 app.get('/api/admin/promotions', requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(`
-      SELECT sp.*, p.name AS product_name, p.price AS product_price
+      SELECT sp.*, p.name AS linked_product_name,
+             p.price AS linked_product_price, p.image AS linked_product_image,
+             p.stock AS linked_product_stock
       FROM storefront_promotions sp
       LEFT JOIN products p ON p.id = sp.product_id
       ORDER BY sp.kind, sp.sort_order, sp.id DESC
@@ -300,32 +318,48 @@ app.post('/api/admin/promotions', requireAdmin, async (req, res) => {
     const title = String(b.title || '').trim().slice(0, 120);
     const description = String(b.description || '').trim().slice(0, 600);
     const productId = b.product_id ? Number(b.product_id) : null;
+    let productName = String(b.product_name || '').trim().slice(0, 120);
+    let regularPrice = b.regular_price === '' || b.regular_price == null ? null : Number(b.regular_price);
+    const offerPrice = b.offer_price === '' || b.offer_price == null ? null : Number(b.offer_price);
     const imageUrl = String(b.image_url || '').trim().slice(0, 1000);
     const active = b.active !== false;
     const startsAt = b.starts_at || null;
     const endsAt = b.ends_at || null;
     const sortOrder = Number.isFinite(Number(b.sort_order)) ? Number(b.sort_order) : 0;
+
     if (!['offer','featured'].includes(kind)) return res.status(400).json({error:'गलत प्रकार'});
     if (!title) return res.status(400).json({error:'शीर्षक लिखें'});
     if (productId && (!Number.isInteger(productId) || productId < 1)) return res.status(400).json({error:'सही सामान चुनें'});
     if (startsAt && endsAt && startsAt > endsAt) return res.status(400).json({error:'शुरुआती तारीख अंतिम तारीख से बाद की नहीं हो सकती'});
+    if (regularPrice !== null && (!Number.isFinite(regularPrice) || regularPrice < 0)) return res.status(400).json({error:'सही सामान्य कीमत भरें'});
+    if (offerPrice !== null && (!Number.isFinite(offerPrice) || offerPrice < 0)) return res.status(400).json({error:'सही ऑफर कीमत भरें'});
+    if (regularPrice !== null && offerPrice !== null && offerPrice >= regularPrice) return res.status(400).json({error:'ऑफर कीमत सामान्य कीमत से कम होनी चाहिए'});
+
     if (productId) {
-      const p = await pool.query('SELECT id FROM products WHERE id=$1', [productId]);
-      if (!p.rowCount) return res.status(400).json({error:'चुना हुआ सामान नहीं मिला'});
+      const p = await pool.query(
+        'SELECT id, name, price FROM products WHERE id=$1 AND active=1',
+        [productId]
+      );
+      if (!p.rowCount) return res.status(400).json({error:'चुना हुआ सामान उपलब्ध नहीं है'});
+      productName = p.rows[0].name;
+      if (regularPrice === null) regularPrice = Number(p.rows[0].price);
     }
+
     let result;
+    const values = [kind,title,description,productId,productName,regularPrice,offerPrice,imageUrl,active,startsAt,endsAt,sortOrder];
     if (id) {
       result = await pool.query(`UPDATE storefront_promotions
-        SET kind=$1,title=$2,description=$3,product_id=$4,image_url=$5,active=$6,
-            starts_at=$7,ends_at=$8,sort_order=$9,updated_at=NOW()
-        WHERE id=$10 RETURNING *`,
-        [kind,title,description,productId,imageUrl,active,startsAt,endsAt,sortOrder,id]);
+        SET kind=$1,title=$2,description=$3,product_id=$4,product_name=$5,
+            regular_price=$6,offer_price=$7,image_url=$8,active=$9,
+            starts_at=$10,ends_at=$11,sort_order=$12,updated_at=NOW()
+        WHERE id=$13 RETURNING *`,
+        [...values,id]);
       if (!result.rowCount) return res.status(404).json({error:'यह ऑफर नहीं मिला'});
     } else {
       result = await pool.query(`INSERT INTO storefront_promotions
-        (kind,title,description,product_id,image_url,active,starts_at,ends_at,sort_order)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
-        [kind,title,description,productId,imageUrl,active,startsAt,endsAt,sortOrder]);
+        (kind,title,description,product_id,product_name,regular_price,offer_price,image_url,active,starts_at,ends_at,sort_order)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+        values);
     }
     res.json({message:'जानकारी सेव हो गई',promotion:result.rows[0]});
   } catch (error) {
