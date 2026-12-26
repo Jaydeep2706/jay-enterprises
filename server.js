@@ -421,14 +421,30 @@ app.delete('/api/admin/promotions/:id', requireAdmin, async (req, res) => {
 app.get('/api/products/popular', async (req, res) => {
   try {
     const result = await pool.query(`
-      SELECT p.id, p.name, p.name_en, p.price, p.category, p.image, p.active, p.stock,
+      SELECT p.id, p.name, p.name_en,
+             COALESCE(promo.offer_price, p.price) AS price,
+             p.price AS regular_price,
+             CASE WHEN promo.offer_price IS NOT NULL AND p.price > 0
+               THEN ROUND((1 - (promo.offer_price / p.price)) * 100)::int ELSE 0 END AS discount_percent,
+             p.category, p.image, p.active, p.stock,
              COALESCE(SUM(oi.quantity), 0)::int AS sold_quantity
       FROM products p
       JOIN order_items oi ON oi.product_id = p.id
       JOIN orders o ON o.id = oi.order_id
+      LEFT JOIN LATERAL (
+        SELECT sp.offer_price
+        FROM storefront_promotions sp
+        WHERE sp.product_id = p.id AND sp.active = TRUE
+          AND sp.offer_price IS NOT NULL AND sp.offer_price >= 0
+          AND sp.offer_price < p.price
+          AND (sp.starts_at IS NULL OR sp.starts_at <= CURRENT_DATE)
+          AND (sp.ends_at IS NULL OR sp.ends_at >= CURRENT_DATE)
+        ORDER BY sp.offer_price ASC, sp.sort_order ASC, sp.id DESC
+        LIMIT 1
+      ) promo ON TRUE
       WHERE p.active = 1 AND p.stock > 0 AND BTRIM(o.status) != 'रद्द'
         AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
-      GROUP BY p.id
+      GROUP BY p.id, promo.offer_price
       HAVING COALESCE(SUM(oi.quantity), 0) > 0
       ORDER BY sold_quantity DESC, p.id DESC
       LIMIT 8
@@ -617,6 +633,7 @@ app.get('/api/orders/history', async (req, res) => {
              o.status, o.payment_method, o.created_at, o.updated_at,
              COALESCE((
                SELECT json_agg(json_build_object(
+                 'product_id', oi.product_id,
                  'product_name', oi.product_name,
                  'price', oi.price,
                  'quantity', oi.quantity
@@ -1033,6 +1050,31 @@ app.get('/api/admin/top-products', requireAdmin, async (req, res) => {
   }
 });
 
+
+app.get('/api/admin/customers', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT o.phone,
+             MAX(o.customer_name) AS customer_name,
+             MAX(NULLIF(o.village, '')) AS village,
+             COUNT(*)::int AS order_count,
+             COALESCE(SUM(o.total + o.delivery_fee), 0) AS total_spent,
+             MAX(o.created_at) AS last_order_at
+      FROM orders o
+      WHERE o.id > COALESCE((
+        SELECT setting_value::bigint FROM app_settings
+        WHERE setting_key = 'test_orders_through_id'
+      ), 0)
+        AND BTRIM(o.status) != 'रद्द'
+      GROUP BY o.phone
+      ORDER BY order_count DESC, last_order_at DESC
+    `);
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Customer list error:', error);
+    res.status(500).json({ error: 'ग्राहक सूची लोड नहीं हुई' });
+  }
+});
 
 app.get('/api/admin/products', requireAdmin, async (req, res) => {
   try {
