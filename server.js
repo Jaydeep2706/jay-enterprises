@@ -128,6 +128,21 @@ async function initDatabase() {
 
   // पुराने storefront_promotions टेबल का सुरक्षित schema upgrade.
   // CREATE TABLE IF NOT EXISTS मौजूदा टेबल में नए कॉलम नहीं जोड़ता।
+  // पुराने टेबल में id पर SERIAL/IDENTITY default नहीं था; नया ऑफर सेव करते समय id NULL हो रहा था।
+  // अलग sequence जोड़कर मौजूदा IDs सुरक्षित रखते हुए auto-increment ठीक करें।
+  await pool.query(`
+    CREATE SEQUENCE IF NOT EXISTS storefront_promotions_id_seq;
+    ALTER SEQUENCE storefront_promotions_id_seq
+      OWNED BY storefront_promotions.id;
+    ALTER TABLE storefront_promotions
+      ALTER COLUMN id SET DEFAULT nextval('storefront_promotions_id_seq');
+    SELECT setval(
+      'storefront_promotions_id_seq',
+      COALESCE((SELECT MAX(id) FROM storefront_promotions), 0) + 1,
+      false
+    );
+  `);
+
   await pool.query(`
     ALTER TABLE storefront_promotions
       ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'offer',
