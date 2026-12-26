@@ -174,6 +174,13 @@ async function initDatabase() {
       ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()
   `);
 
+  // पुराने डेटाबेस में id पर लगी singleton CHECK पाबंदी कई ऑफर सेव होने से रोकती है।
+  // केवल यही पुरानी पाबंदी हटाएँ; किसी ऑफर/ऑर्डर/स्टॉक रिकॉर्ड को नहीं बदलें।
+  await pool.query(`
+    ALTER TABLE storefront_promotions
+    DROP CONSTRAINT IF EXISTS storefront_promotions_id_check
+  `);
+
   await pool.query(`
     ALTER TABLE orders
     ADD COLUMN IF NOT EXISTS payment_method TEXT DEFAULT 'Cash on Delivery'
