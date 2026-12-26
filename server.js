@@ -6,6 +6,7 @@ const bcrypt = require('bcryptjs');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const path = require('path');
+const crypto = require('crypto');
 const webpush = require('web-push');
 const app = express();
 app.use(express.json());
@@ -85,6 +86,7 @@ async function initDatabase() {
       delivery_fee NUMERIC(10,2) NOT NULL,
       status TEXT DEFAULT 'नया',
       payment_method TEXT DEFAULT 'Cash on Delivery',
+      tracking_token TEXT,
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
 
@@ -202,7 +204,13 @@ async function initDatabase() {
 
   await pool.query(`
     ALTER TABLE orders
-    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()
+    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW(),
+    ADD COLUMN IF NOT EXISTS tracking_token TEXT
+  `);
+
+  await pool.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS orders_tracking_token_unique
+    ON orders (tracking_token) WHERE tracking_token IS NOT NULL
   `);
 
   const hash = await bcrypt.hash(
@@ -557,10 +565,12 @@ if (!allowedPaymentMethods.includes(payment_method)) {
     const deliveryFee = total > 500 ? 0 : 10;
 
     
+    // हर नए ऑर्डर के लिए अलग, अनुमान न लगाया जा सकने वाला निजी ट्रैकिंग कोड।
+    const trackingToken = crypto.randomBytes(24).toString('hex');
     const order = await client.query(
       `INSERT INTO orders
-       (customer_name, phone, address, village, total, delivery_fee, payment_method)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+       (customer_name, phone, address, village, total, delivery_fee, payment_method, tracking_token)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
       [
         customer_name,
         phone,
@@ -568,7 +578,8 @@ if (!allowedPaymentMethods.includes(payment_method)) {
         village || '',
         total,
         deliveryFee,
-        payment_method
+        payment_method,
+        trackingToken
       ]
     );
 
@@ -605,6 +616,7 @@ sendPushToAdmins(orderId).catch(error => {
     res.status(201).json({
   message: 'ऑर्डर सफलतापूर्वक दर्ज हुआ',
   order_id: order.rows[0].id,
+  tracking_token: trackingToken,
   total: total,
   delivery_fee: deliveryFee
 });
@@ -621,69 +633,42 @@ sendPushToAdmins(orderId).catch(error => {
 }
 });
 
-// ग्राहक के मोबाइल नंबर से उसके सभी ऑर्डर और कुल हिसाब
-app.get('/api/orders/history', async (req, res) => {
-  try {
-    const phone = String(req.query.phone || '').replace(/\D/g, '');
-    if (!/^\d{10}$/.test(phone)) {
-      return res.status(400).json({ error: 'सही 10 अंकों का मोबाइल नंबर भरें' });
-    }
-    const result = await pool.query(`
-      SELECT o.id, o.customer_name, o.phone, o.total, o.delivery_fee,
-             o.status, o.payment_method, o.created_at, o.updated_at,
-             COALESCE((
-               SELECT json_agg(json_build_object(
-                 'product_id', oi.product_id,
-                 'product_name', oi.product_name,
-                 'price', oi.price,
-                 'quantity', oi.quantity
-               ) ORDER BY oi.id)
-               FROM order_items oi WHERE oi.order_id = o.id
-             ), '[]'::json) AS items
-      FROM orders o
-      WHERE o.phone = $1
-      ORDER BY o.created_at DESC, o.id DESC
-    `, [phone]);
-
-    const orders = result.rows;
-    const activeOrders = orders.filter(o => o.status !== 'रद्द');
-    const summary = {
-      total_orders: orders.length,
-      active_orders: activeOrders.length,
-      delivered_orders: orders.filter(o => String(o.status || '').trim() === 'डिलीवर').length,
-      cancelled_orders: orders.filter(o => String(o.status || '').trim() === 'रद्द').length,
-      pending_orders: orders.filter(o => ['नया', 'स्वीकार', 'तैयार', 'रास्ते में'].includes(String(o.status || '').trim())).length,
-      total_spent: activeOrders.reduce((sum, o) => sum + Number(o.total || 0) + Number(o.delivery_fee || 0), 0)
-    };
-    res.json({ summary, orders });
-  } catch (error) {
-    console.error('Customer order history error:', error.message);
-    res.status(500).json({ error: 'ऑर्डर हिस्ट्री लोड नहीं हो सकी' });
-  }
+// सुरक्षा: केवल मोबाइल नंबर से किसी ग्राहक की पूरी ऑर्डर हिस्ट्री सार्वजनिक नहीं की जाती।
+app.get('/api/orders/history', (req, res) => {
+  res.status(410).json({
+    error: 'सुरक्षा के लिए मोबाइल नंबर से पूरी ऑर्डर हिस्ट्री उपलब्ध नहीं है। इस डिवाइस पर सेव ऑर्डर देखें या ऑर्डर ट्रैकिंग कोड इस्तेमाल करें।'
+  });
 });
 
-app.get('/api/orders/:id/status', async (req, res) => {
+const orderTrackingLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
+app.get('/api/orders/:id/status', orderTrackingLimiter, async (req, res) => {
   try {
     const orderId = Number(req.params.id);
-    const phone = String(req.query.phone || '').replace(/\D/g, '');
+    const token = String(req.query.token || '').trim().toLowerCase();
 
-    if (!Number.isInteger(orderId) || orderId < 1 || phone.length !== 10) {
-      return res.status(400).json({ error: 'सही ऑर्डर नंबर और मोबाइल नंबर भरें' });
+    if (!Number.isInteger(orderId) || orderId < 1 || !/^[a-f0-9]{48}$/.test(token)) {
+      return res.status(400).json({ error: 'ऑर्डर नंबर और सही निजी ट्रैकिंग कोड भरें।' });
     }
 
     const result = await pool.query(
-  `SELECT id, customer_name, status, total, delivery_fee, payment_method, created_at, updated_at
-   FROM orders
-   WHERE id = $1 AND phone = $2`,
-  [orderId, phone]
-);
+      `SELECT id, customer_name, status, total, delivery_fee, payment_method, created_at, updated_at
+       FROM orders
+       WHERE id = $1 AND tracking_token = $2`,
+      [orderId, token]
+    );
     if (!result.rowCount) {
-      return res.status(404).json({ error: 'ऑर्डर नहीं मिला। जानकारी जाँचें।' });
+      return res.status(404).json({ error: 'ऑर्डर नहीं मिला। ऑर्डर नंबर और ट्रैकिंग कोड जाँचें।' });
     }
 
     res.json(result.rows[0]);
-
   } catch (error) {
+    console.error('Order tracking error:', error.message);
     res.status(500).json({ error: 'ऑर्डर की स्थिति नहीं मिल सकी' });
   }
 });
@@ -997,7 +982,7 @@ const monthlyProfit = await pool.query(`
   FROM order_items oi
   JOIN orders o ON o.id = oi.order_id
   LEFT JOIN products p ON p.id = oi.product_id
-  WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
+  WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
     AND o.created_at >= DATE_TRUNC('month', CURRENT_DATE)
 `);
     const products = await pool.query(`
