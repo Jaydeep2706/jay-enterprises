@@ -22,9 +22,9 @@ button:active{transform:scale(.99)}
 .admin-brand{border-left:3px solid #fff;padding-left:18px;min-width:0}
 .admin-brand h1{font-size:clamp(23px,4vw,38px);margin:0 0 4px;font-weight:800}
 .admin-brand p{margin:0;color:#ffc400;font-size:clamp(20px,3.5vw,32px);font-weight:800}
-.admin-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
+.admin-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:14px 0}
 .admin-nav button{min-height:72px;font-size:clamp(15px,2.2vw,21px);margin:0}
-.nav-report{background:#0875ed}.nav-inventory{background:#ff9700}.nav-orders{background:#08a51c}.nav-promos{background:#7c3aed}.nav-logout{background:#f52216}
+.nav-report{background:#0875ed}.nav-inventory{background:#ff9700}.nav-orders{background:#08a51c}.nav-promos{background:#7c3aed}.nav-customers{background:#0b8f79}.nav-logout{background:#f52216}
 .notification-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;padding:12px 14px;border-radius:14px}
 .notification-tools button{width:auto;flex:1;min-width:180px;margin:0;background:#0875ed}
 .notification-tools button.push-button{background:#079c19}
@@ -113,6 +113,7 @@ button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
   <button class="nav-inventory" type="button" onclick="showPanel('inventoryPanel'); loadProducts()">📦 सामान</button>
   <button class="nav-orders" type="button" onclick="showPanel('ordersPanel'); loadOrders()">🛒 ऑर्डर (<span id="newOrderCount">0</span>)</button>
   <button class="nav-promos" type="button" onclick="showPanel('promotionsPanel'); loadPromotions()">🔥 ऑफर / विज्ञापन</button>
+  <button class="nav-customers" type="button" onclick="showPanel('customersPanel'); loadCustomers()">👥 ग्राहक</button>
   <button class="nav-logout" type="button" onclick="logout()">↪ लॉगआउट</button>
 </nav>
 <div class="admin-tools">
@@ -277,14 +278,13 @@ button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
   <select id="promoKind"><option value="offer">🔥 खास ऑफर</option><option value="featured">🌟 विशेष प्रोडक्ट का विज्ञापन</option></select>
   <label>शीर्षक</label><input id="promoTitle" maxlength="120" placeholder="जैसे: आज की खास बचत">
   <label>ऑफर / विज्ञापन की जानकारी</label><textarea id="promoDescription" rows="3" maxlength="600" placeholder="पूरी जानकारी लिखें; केवल 8 जैसे अंक नहीं"></textarea>
-  <label>दुकान में उपलब्ध सामान चुनें (फोटो और कीमत अपने आप आएगी)</label><select id="promoProduct" onchange="onPromoProductChange()"><option value="">सूची से चुनें या नीचे मैन्युअल जानकारी भरें</option></select>
-  <label>प्रोडक्ट का नाम (सूची में न हो तो यहाँ लिखें)</label><input id="promoProductName" maxlength="120" placeholder="जैसे: चावल">
-  <label>सामान की सामान्य कीमत (₹)</label><input id="promoRegularPrice" type="number" min="0" step="0.01" placeholder="जैसे: 60">
-  <label>ऑफर कीमत (₹)</label><input id="promoOfferPrice" type="number" min="0" step="0.01" placeholder="जैसे: 30">
-  <div id="promoDiscountPreview" style="font-weight:700;color:#087443;margin:6px 0"></div>
-  <label>फोटो (सूची वाले सामान की फोटो अपने आप आएगी; नहीं हो तो मोबाइल गैलरी से चुनें)</label><input id="promoImageFile" type="file" accept="image/*" onchange="previewPromoImage()">
+  <label>कैटलॉग का सामान (वैकल्पिक)</label><select id="promoProduct"><option value="">प्रोडक्ट चुनें (वैकल्पिक)</option></select>
+  <label>विज्ञापन में दिखाने वाला सामान नाम (मैनुअल विज्ञापन के लिए)</label><input id="promoManualProductName" maxlength="120" placeholder="जैसे: विशेष पूजा सामग्री">
+  <label>सामान की सामान्य कीमत ₹</label><input id="promoRegularPrice" type="number" min="0" step="0.01" placeholder="सामान्य कीमत" oninput="updatePromoDiscountPreview()">
+  <label>ऑफर कीमत ₹ (वैकल्पिक)</label><input id="promoOfferPrice" type="number" min="0" step="0.01" placeholder="छूट वाली कीमत" oninput="updatePromoDiscountPreview()">
+  <p id="promoDiscountPreview" style="font-weight:700;color:#087a32"></p>
+  <label>विज्ञापन फोटो (वैकल्पिक)</label><input id="promoImageFile" type="file" accept="image/*">
   <input id="promoImageUrl" type="hidden">
-  <img id="promoImagePreview" alt="ऑफर फोटो प्रीव्यू" style="display:none;max-width:150px;max-height:130px;object-fit:contain;border-radius:10px;margin:8px 0">
   <label>शुरू होने की तारीख (वैकल्पिक)</label><input id="promoStart" type="date">
   <label>समाप्त होने की तारीख (वैकल्पिक)</label><input id="promoEnd" type="date">
   <label>क्रम (छोटा अंक पहले दिखेगा)</label><input id="promoOrder" type="number" value="0">
@@ -293,6 +293,14 @@ button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
   <button type="button" style="background:#64748b" onclick="resetPromotionForm()">नया जोड़ने के लिए फॉर्म साफ करें</button>
   <p id="promoMessage"></p>
   <hr><h3>📋 सेव किए गए ऑफर और विज्ञापन</h3><div id="promotionList">सूची लोड हो रही है...</div>
+</div>
+
+<div class="box panel customersPanel" id="customersPanel">
+  <h3>👥 वास्तविक ग्राहक सूची</h3>
+  <p>यहाँ केवल टेस्ट ऑर्डर सीमा के बाद आए वास्तविक और रद्द न हुए ऑर्डर वाले ग्राहक दिखेंगे।</p>
+  <input class="list-search" id="customerSearch" type="search" placeholder="🔎 ग्राहक, मोबाइल या गाँव खोजें..." oninput="filterAdminList('customerList',this.value)">
+  <div id="customerSummary"></div>
+  <div id="customerList">ग्राहक सूची लोड हो रही है...</div>
 </div>
 
 <div class="box panel ordersPanel">
@@ -315,7 +323,7 @@ function filterAdminList(containerId, query){
 async function refreshDashboard(){
   const status=$('status');
   status.textContent='डैशबोर्ड अपडेट हो रहा है...';
-  await Promise.allSettled([loadStats(),loadTopProducts(),loadProfit(),loadMonthlyProfit(),loadProducts(),loadOrders()]);
+  await Promise.allSettled([loadStats(),loadTopProducts(),loadProfit(),loadMonthlyProfit(),loadProducts(),loadOrders(),loadCustomers()]);
   status.textContent='रिपोर्ट और सूची अपडेट हो गई।';
 }
 function showPanel(panel) {
@@ -1110,8 +1118,20 @@ async function deleteProduct(id){
   }
 }
 
+async function loadCustomers(){
+  const box=$('customerList');if(!box)return;
+  box.textContent='ग्राहक सूची लोड हो रही है...';
+  try{
+    const rows=await api('/api/admin/customers');
+    const repeat=rows.filter(x=>Number(x.order_count)>=2).length;
+    const total=rows.length;
+    $('customerSummary').innerHTML=`<div class="item"><b>वास्तविक ग्राहक:</b> ${total} &nbsp; | &nbsp; <b>दोबारा ऑर्डर करने वाले:</b> ${repeat}</div>`;
+    if(!rows.length){box.innerHTML='<div class="item">अभी कोई वास्तविक ग्राहक ऑर्डर उपलब्ध नहीं है।</div>';return;}
+    box.innerHTML=rows.map(c=>`<div class="item"><h3>${escapeHtml(c.customer_name||'ग्राहक')}</h3><b>मोबाइल:</b> ${escapeHtml(c.phone)}<br><b>गाँव:</b> ${escapeHtml(c.village||'—')}<br><b>ऑर्डर:</b> ${Number(c.order_count||0)} ${Number(c.order_count)>=2?'⭐ नियमित ग्राहक':''}<br><b>कुल खरीदारी:</b> ₹${Number(c.total_spent||0).toFixed(2)}<br><b>अंतिम ऑर्डर:</b> ${c.last_order_at?new Date(c.last_order_at).toLocaleString('hi-IN'):'—'}<br><button type="button" onclick="window.open('https://wa.me/${encodeURIComponent(String(c.phone||''))}','_blank')">💬 WhatsApp संपर्क</button></div>`).join('');
+  }catch(e){box.textContent='ग्राहक सूची लोड नहीं हुई: '+e.message;}
+}
+
   checkLogin();
-  ['promoRegularPrice','promoOfferPrice'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',promoDiscountText);});
   function escapeHtml(value){
   return String(value ?? '').replace(/[&<>"']/g,c=>({
     '&':'&amp;',
@@ -1123,66 +1143,43 @@ async function deleteProduct(id){
   }
   
 
-function promoDiscountText(){
-  const regular=Number($('promoRegularPrice').value), offer=Number($('promoOfferPrice').value);
-  const out=$('promoDiscountPreview');
-  if(regular>0 && offer>=0 && offer<regular){
-    out.textContent=`छूट: ${Math.round((regular-offer)*100/regular)}%`;
-  }else if($('promoOfferPrice').value){
-    out.textContent='ऑफर कीमत सामान्य कीमत से कम होनी चाहिए।';
-  }else out.textContent='';
-}
-function showPromoImage(url){
-  const img=$('promoImagePreview');
-  if(url){img.src=url;img.style.display='block';}
-  else{img.removeAttribute('src');img.style.display='none';}
-}
-function onPromoProductChange(){
-  const id=$('promoProduct').value;
-  const p=(window._jayAdminProducts||[]).find(x=>String(x.id)===String(id));
-  if(!p){$('promoProductName').value='';$('promoRegularPrice').value='';$('promoImageUrl').value='';showPromoImage('');promoDiscountText();return;}
-  $('promoProductName').value=p.name||'';
-  $('promoRegularPrice').value=Number(p.price||0).toFixed(2);
-  $('promoImageUrl').value=p.image||'';
-  showPromoImage(p.image||'');
-  promoDiscountText();
-}
-function previewPromoImage(){
-  const file=$('promoImageFile').files[0];
-  if(file){const localUrl=URL.createObjectURL(file);showPromoImage(localUrl);}
-  else showPromoImage($('promoImageUrl').value);
-}
 async function loadPromotions(){
   try{
     const [rows, products] = await Promise.all([api('/api/admin/promotions'),api('/api/admin/products')]);
     window._jayPromotionRows = rows;
-    window._jayAdminProducts = products.filter(p=>Number(p.active)===1 && Number(p.stock)>0);
+    window._jayAdminProducts = products;
     const select=$('promoProduct');
+    select.onchange=updatePromoProductDefaults;
     const chosen=select.value;
-    select.innerHTML='<option value="">सूची से चुनें या मैन्युअल जानकारी भरें</option>'+window._jayAdminProducts.map(p=>`<option value="${Number(p.id)}">${escapeHtml(p.name)} — ₹${Number(p.price).toFixed(2)} (स्टॉक ${Number(p.stock)||0})</option>`).join('');
+    select.innerHTML='<option value="">प्रोडक्ट चुनें (वैकल्पिक)</option>'+products.map(p=>`<option value="${Number(p.id)}">${escapeHtml(p.name)} — ₹${Number(p.price).toFixed(2)}</option>`).join('');
     if(chosen)select.value=chosen;
     $('promotionList').innerHTML=rows.map(p=>`<div class="item">
-      ${p.image_url||p.linked_product_image?`<img src="${escapeHtml(p.image_url||p.linked_product_image)}" alt="" style="width:90px;height:70px;object-fit:contain;border-radius:8px">`:''}
       <b>${p.kind==='offer'?'🔥 ऑफर':'🌟 विशेष प्रोडक्ट'}: ${escapeHtml(p.title)}</b><br>
       ${escapeHtml(p.description||'')}
-      ${p.product_name||p.linked_product_name?`<br><b>प्रोडक्ट:</b> ${escapeHtml(p.product_name||p.linked_product_name)}`:''}
-      ${p.regular_price!=null?`<br><s>₹${Number(p.regular_price).toFixed(2)}</s> <b>₹${Number(p.offer_price||0).toFixed(2)}</b> (${Number(p.regular_price)>0?Math.round((Number(p.regular_price)-Number(p.offer_price||0))*100/Number(p.regular_price)):0}% छूट)`:''}
+      ${p.product_name?`<br><b>प्रोडक्ट:</b> ${escapeHtml(p.product_name)}`:''}
+      ${(p.regular_price!=null || p.offer_price!=null)?`<br><b>कीमत:</b> ${p.regular_price!=null?'₹'+Number(p.regular_price).toFixed(2):'—'} ${p.offer_price!=null?'→ ₹'+Number(p.offer_price).toFixed(2):''} ${p.offer_price!=null && Number(p.regular_price)>Number(p.offer_price)?'('+Math.round((1-Number(p.offer_price)/Number(p.regular_price))*100)+'% छूट)':''}`:''}
       <br><b>स्थिति:</b> ${p.active?'चालू':'बंद'} | <b>तारीख:</b> ${p.starts_at?String(p.starts_at).slice(0,10):'तुरंत'} से ${p.ends_at?String(p.ends_at).slice(0,10):'अनिश्चित'} तक
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="editPromotionById(${Number(p.id)})">✏️ बदलें</button><button type="button" style="background:#c62828" onclick="deletePromotion(${Number(p.id)})">हटाएँ</button></div>
     </div>`).join('')||'अभी कोई ऑफर या विज्ञापन नहीं जोड़ा गया है।';
   }catch(e){$('promotionList').textContent='सूची लोड नहीं हुई: '+e.message;}
 }
 function resetPromotionForm(){
-  $('promoId').value='';$('promoKind').value='offer';$('promoTitle').value='';$('promoDescription').value='';$('promoProduct').value='';$('promoProductName').value='';$('promoRegularPrice').value='';$('promoOfferPrice').value='';$('promoImageFile').value='';$('promoImageUrl').value='';showPromoImage('');$('promoStart').value='';$('promoEnd').value='';$('promoOrder').value='0';$('promoActive').checked=true;$('promoMessage').textContent='';promoDiscountText();
+  $('promoId').value='';$('promoKind').value='offer';$('promoTitle').value='';$('promoDescription').value='';$('promoProduct').value='';$('promoManualProductName').value='';$('promoRegularPrice').value='';$('promoOfferPrice').value='';$('promoDiscountPreview').textContent='';$('promoImageFile').value='';$('promoImageUrl').value='';$('promoStart').value='';$('promoEnd').value='';$('promoOrder').value='0';$('promoActive').checked=true;$('promoMessage').textContent='';
 }
 function editPromotionById(id){const p=(window._jayPromotionRows||[]).find(x=>Number(x.id)===Number(id));if(p)editPromotion(p);}
+function updatePromoProductDefaults(){
+  const id=Number($('promoProduct').value||0);
+  const p=(window._jayAdminProducts||[]).find(x=>Number(x.id)===id);
+  if(p){$('promoManualProductName').value=p.name||'';$('promoRegularPrice').value=Number(p.price||0).toFixed(2);$('promoImageUrl').value=p.image||'';}
+  else{$('promoManualProductName').value='';$('promoImageUrl').value='';}
+  updatePromoDiscountPreview();
+}
+function updatePromoDiscountPreview(){
+  const regular=Number($('promoRegularPrice').value||0),offer=Number($('promoOfferPrice').value||0);
+  $('promoDiscountPreview').textContent=offer>0&&regular>offer?`ग्राहक को ${Math.round((1-offer/regular)*100)}% की छूट दिखेगी।`:(offer>0?'ऑफर कीमत सामान्य कीमत से कम रखें।':'');
+}
 function editPromotion(p){
-  $('promoId').value=p.id;$('promoKind').value=p.kind;$('promoTitle').value=p.title||'';$('promoDescription').value=p.description||'';$('promoProduct').value=p.product_id||'';
-  $('promoProductName').value=p.product_name||p.linked_product_name||'';
-  $('promoRegularPrice').value=p.regular_price??p.linked_product_price??'';
-  $('promoOfferPrice').value=p.offer_price??'';
-  $('promoImageUrl').value=p.image_url||p.linked_product_image||'';showPromoImage($('promoImageUrl').value);
-  $('promoImageFile').value='';$('promoStart').value=p.starts_at?String(p.starts_at).slice(0,10):'';$('promoEnd').value=p.ends_at?String(p.ends_at).slice(0,10):'';$('promoOrder').value=p.sort_order||0;$('promoActive').checked=!!p.active;$('promoMessage').textContent='चुना हुआ रिकॉर्ड बदल सकते हैं।';promoDiscountText();window.scrollTo({top:$('promotionsPanel').offsetTop,behavior:'smooth'});
+  $('promoId').value=p.id;$('promoKind').value=p.kind;$('promoTitle').value=p.title||'';$('promoDescription').value=p.description||'';$('promoProduct').value=p.product_id||'';$('promoManualProductName').value=p.manual_product_name||(!p.product_id?p.product_name||'':'');$('promoRegularPrice').value=p.regular_price??'';$('promoOfferPrice').value=p.offer_price??'';$('promoImageUrl').value=p.image_url||'';$('promoStart').value=p.starts_at?String(p.starts_at).slice(0,10):'';$('promoEnd').value=p.ends_at?String(p.ends_at).slice(0,10):'';$('promoOrder').value=p.sort_order||0;$('promoActive').checked=!!p.active;updatePromoDiscountPreview();$('promoMessage').textContent='चुना हुआ रिकॉर्ड बदल सकते हैं।';window.scrollTo({top:$('promotionsPanel').offsetTop,behavior:'smooth'});
 }
 async function savePromotion(){
   const msg=$('promoMessage');
@@ -1190,18 +1187,11 @@ async function savePromotion(){
     const title=$('promoTitle').value.trim();if(!title)throw new Error('शीर्षक लिखें');
     let imageUrl=$('promoImageUrl').value;
     const file=$('promoImageFile').files[0];if(file)imageUrl=await uploadProductImage(file);
-    const regular=$('promoRegularPrice').value, offer=$('promoOfferPrice').value;
-    if(regular!=='' && offer!=='' && Number(offer)>=Number(regular))throw new Error('ऑफर कीमत सामान्य कीमत से कम होनी चाहिए');
-    const productId=$('promoProduct').value||null;
-    const productName=$('promoProductName').value.trim();
-    if($('promoKind').value==='featured' && !productName)throw new Error('प्रोडक्ट का नाम लिखें या सूची से चुनें');
-    if($('promoKind').value==='featured' && !productId && !imageUrl)throw new Error('सूची में सामान नहीं है तो उसकी फोटो मोबाइल गैलरी से चुनें');
-    const payload={id:Number($('promoId').value)||undefined,kind:$('promoKind').value,title,description:$('promoDescription').value.trim(),product_id:productId,product_name:productName,regular_price:regular===''?null:Number(regular),offer_price:offer===''?null:Number(offer),image_url:imageUrl,starts_at:$('promoStart').value||null,ends_at:$('promoEnd').value||null,sort_order:Number($('promoOrder').value)||0,active:$('promoActive').checked};
+    const payload={id:Number($('promoId').value)||undefined,kind:$('promoKind').value,title,description:$('promoDescription').value.trim(),product_id:$('promoProduct').value||null,product_name:$('promoManualProductName').value.trim(),regular_price:$('promoRegularPrice').value||null,offer_price:$('promoOfferPrice').value||null,image_url:imageUrl,starts_at:$('promoStart').value||null,ends_at:$('promoEnd').value||null,sort_order:Number($('promoOrder').value)||0,active:$('promoActive').checked};
     const result=await api('/api/admin/promotions',{method:'POST',body:JSON.stringify(payload)});
     msg.textContent=result.message||'सेव हो गया';resetPromotionForm();await loadPromotions();
   }catch(e){msg.textContent=e.message;}
 }
-
 async function deletePromotion(id){
   if(!confirm('क्या यह ऑफर/विज्ञापन हटाना चाहते हैं?'))return;
   try{await api('/api/admin/promotions/'+id,{method:'DELETE'});await loadPromotions();}catch(e){alert(e.message);}
