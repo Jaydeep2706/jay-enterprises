@@ -164,19 +164,16 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
 </section>
 <section class="panel" id="orderHistoryPanel">
 <h2>🧾 आपके पिछले ऑर्डर</h2>
-<p>अपना 10 अंकों का मोबाइल नंबर डालकर इस नंबर से किए गए सभी ऑर्डर, कुल ऑर्डर और खरीदारी का हिसाब देखें।</p>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
-  <input id="historyPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर" style="flex:1;min-width:180px">
-  <button type="button" onclick="loadOrderHistory()">मेरे सभी ऑर्डर देखें</button>
-</div>
-<div id="orderHistory">मोबाइल नंबर भरकर अपने सभी ऑर्डर देखें।</div>
+<p>इस मोबाइल/ब्राउज़र से किए गए ऑर्डर यहाँ दिखेंगे। निजी ऑर्डर देखने के लिए मोबाइल नंबर पर्याप्त सत्यापन नहीं है, इसलिए पूरी हिस्ट्री केवल इसी डिवाइस में रखी जाती है।</p>
+<div id="orderHistory">इस डिवाइस पर अभी कोई ऑर्डर सेव नहीं है।</div>
 </section>
 <section class="panel" id="trackPanel">
 <h2>📦 अपना ऑर्डर ट्रैक करें</h2>
 
 <input id="trackOrderId" type="number" placeholder="ऑर्डर नंबर भरें">
 
-<input id="trackPhone" type="tel" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
+<input id="trackToken" type="text" maxlength="48" autocomplete="off" placeholder="48 अक्षरों का निजी ट्रैकिंग कोड">
+<small>यह कोड ऑर्डर करते समय इसी डिवाइस में सेव होता है। इसे किसी दूसरे व्यक्ति से साझा न करें।</small>
 
 <button type="button" onclick="trackOrder()">ऑर्डर की स्थिति देखें</button>
 
@@ -294,51 +291,24 @@ function saveLocalOrder(order){
   let list=[];try{list=JSON.parse(localStorage.getItem('jayOrderHistory')||'[]');}catch(e){}
   list.unshift(order);try{localStorage.setItem('jayOrderHistory',JSON.stringify(list.slice(0,20)));}catch(e){}
 }
-async function renderOrderHistory(){
+function renderOrderHistory(){
   const box=document.getElementById('orderHistory');if(!box)return;
-  let profile;try{profile=JSON.parse(localStorage.getItem('jayCustomerProfile')||'null');}catch(e){}
-  const phoneInput=document.getElementById('historyPhone');
-  const phone=(phoneInput?.value||profile?.phone||'').replace(/\D/g,'');
-  if(phoneInput && !phoneInput.value && profile?.phone) phoneInput.value=profile.phone;
-  if(!/^\d{10}$/.test(phone)){
-    box.textContent='अपने 10 अंकों के मोबाइल नंबर से सभी ऑर्डर देखें।';
-    return;
-  }
-  box.textContent='आपके सभी ऑर्डर लोड हो रहे हैं...';
-  try{
-    const response=await fetch(`/api/orders/history?phone=${encodeURIComponent(phone)}`);
-    const data=await response.json();
-    if(!response.ok) throw new Error(data.error||'ऑर्डर लोड नहीं हुए');
-    const x=data.summary||{};
-    const money=n=>`₹${Number(n||0).toFixed(2)}`;
-    const summary=`<div class="history-summary" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0">
-      <div class="history-item"><b>कुल ऑर्डर</b><h3>${Number(x.total_orders||0)}</h3></div>
-      <div class="history-item"><b>कुल खरीदारी</b><h3>${money(x.total_spent)}</h3><small>रद्द ऑर्डर शामिल नहीं</small></div>
-      <div class="history-item"><b>प्रोसेस में</b><h3>${Number(x.pending_orders||0)}</h3></div>
-      <div class="history-item"><b>डिलीवर</b><h3>${Number(x.delivered_orders||0)}</h3></div>
-      <div class="history-item"><b>रद्द</b><h3>${Number(x.cancelled_orders||0)}</h3></div>
+  let rows=[];try{rows=JSON.parse(localStorage.getItem('jayOrderHistory')||'[]');}catch(e){}
+  orderHistoryRows=Array.isArray(rows)?rows:[];
+  if(!orderHistoryRows.length){box.textContent='इस डिवाइस पर अभी कोई ऑर्डर सेव नहीं है।';return;}
+  const money=n=>`₹${Number(n||0).toFixed(2)}`;
+  box.innerHTML=orderHistoryRows.map((o,index)=>{
+    const items=(o.items||[]).map(it=>`${safe(it.product_name||it.name)} × ${Number(it.quantity||1)}`).join('<br>');
+    const trackingButton=o.tracking_token?`<button type="button" style="flex:1;min-width:130px;background:#52627a" onclick="prefillTrack('${safe(o.id)}','${safe(o.tracking_token)}')">📦 ऑर्डर ट्रैक करें</button>`:'';
+    return `<div class="history-item" style="margin:10px 0;padding:12px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
+      <div><b>ऑर्डर #${safe(o.id)}</b><br><small>${o.createdAt?new Date(o.createdAt).toLocaleString('hi-IN'):''}</small>
+      <p style="margin:7px 0">${items||'इस पुराने रिकॉर्ड में सामान का विवरण सेव नहीं था।'}</p>
+      <b>कुल राशि: ${money(o.total)}</b><br><b>स्थिति: ${safe(o.status||'ऑर्डर प्राप्त')}</b></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px"><button type="button" style="flex:1;min-width:130px" onclick="reorderPreviousOrder(${index})">🛒 फिर से ऑर्डर करें</button>${trackingButton}</div>
     </div>`;
-    if(!data.orders?.length){box.innerHTML=summary+'<p>इस मोबाइल नंबर से अभी कोई ऑर्डर नहीं मिला।</p>';return;}
-    orderHistoryRows = Array.isArray(data.orders) ? data.orders : [];
-    const cards=orderHistoryRows.map((o,index)=>{
-      const items=(o.items||[]).map(it=>`${safe(it.product_name)} × ${Number(it.quantity)} (${money(Number(it.price)*Number(it.quantity))})`).join('<br>');
-      const grand=Number(o.total||0)+Number(o.delivery_fee||0);
-      return `<div class="history-item" style="margin:10px 0;padding:12px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
-        <div><b>ऑर्डर #${safe(o.id)}</b><br><small>${o.created_at?new Date(o.created_at).toLocaleString('hi-IN'):''}</small>
-        <p style="margin:7px 0">${items||'सामान का विवरण उपलब्ध नहीं'}</p>
-        <b>सामान: ${money(o.total)} | डिलीवरी: ${money(o.delivery_fee)} | कुल: ${money(grand)}</b><br>
-        <b>स्थिति: ${safe(o.status||'नया')}</b></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px"><button type="button" style="flex:1;min-width:130px" onclick="reorderPreviousOrder(${index})">🛒 फिर से ऑर्डर करें</button><button type="button" style="flex:1;min-width:130px;background:#52627a" onclick="prefillTrack('${safe(o.id)}','${safe(phone)}')">📦 ऑर्डर ट्रैक करें</button></div>
-      </div>`;
-    }).join('');
-    box.innerHTML=summary+cards;
-  }catch(error){box.textContent='ऑर्डर हिस्ट्री नहीं खुली: '+error.message;}
+  }).join('');
 }
-function loadOrderHistory(){
-  const phone=document.getElementById('historyPhone')?.value.trim()||'';
-  if(!/^\d{10}$/.test(phone)){alert('कृपया 10 अंकों का सही मोबाइल नंबर भरें।');return;}
-  renderOrderHistory();
-}
+function loadOrderHistory(){renderOrderHistory();}
 function reorderPreviousOrder(index){
   const order=orderHistoryRows[Number(index)];
   if(!order || !Array.isArray(order.items)){alert('इस ऑर्डर का सामान विवरण उपलब्ध नहीं है।');return;}
@@ -358,9 +328,9 @@ function reorderPreviousOrder(index){
   const note=skipped.length?' कुछ सामान स्टॉक में नहीं होने के कारण नहीं जुड़ पाए: '+skipped.join(', '):'';
   alert(added?`${added} नग सामान कार्ट में जोड़ दिया गया।${note}`:`कोई सामान कार्ट में नहीं जुड़ सका।${note}`);
 }
-function prefillTrack(id,phone){
+function prefillTrack(id,token){
   document.getElementById('trackOrderId').value=id;
-  document.getElementById('trackPhone').value=phone;
+  document.getElementById('trackToken').value=token;
   document.getElementById('trackOrderId').scrollIntoView({behavior:'smooth',block:'center'});
   trackOrder();
 }
@@ -394,18 +364,21 @@ async function loadPopularProducts(){
 }
 
 function renderPromotions(rows){
-  const offers=rows.filter(p=>p.kind==='offer');
-  const featured=rows.filter(p=>p.kind==='featured');
+  const seen=new Set();
+  const uniqueRows=rows.filter(p=>{const key=[p.kind,String(p.title||'').trim().toLocaleLowerCase('hi-IN'),p.product_id||'',p.offer_price??'',p.regular_price??'',p.image_url||'',p.starts_at||'',p.ends_at||''].join('|');if(seen.has(key))return false;seen.add(key);return true;});
+  const offers=uniqueRows.filter(p=>p.kind==='offer');
+  const featured=uniqueRows.filter(p=>p.kind==='featured');
   const offerPanel=document.getElementById('todayOffersPanel');
   const offerBox=document.getElementById('todayOffers');
-  if(offers.length){offerBox.innerHTML=offers.map(p=>{
+  if(offers.length){const shownTitles=new Set();offerBox.innerHTML=offers.map(p=>{
     const productName=p.product_name||p.manual_product_name||'';
     const regular=Number(p.display_regular_price??p.regular_price??p.product_price??0);
     const offer=Number(p.offer_price||0),hasDiscount=offer>0&&regular>offer;
     const discount=Number(p.discount_percent||0),stock=Number(p.product_stock)||0;
     const priceHtml=regular>0?(hasDiscount?`<p><del style="color:#8993a2">₹${regular.toFixed(2)}</del> <strong style="color:#087a32">₹${offer.toFixed(2)}</strong> <small style="color:#d12b35;font-weight:900">${discount}% छूट</small></p>`:`<p><strong>₹${regular.toFixed(2)}</strong></p>`):'';
     const canBuy=!!p.product_id&&p.can_add_to_cart===true&&stock>0;
-    return `<article class="promo-card"><h3>🔥 ${safe(p.title)}</h3>${p.description?`<p>${safe(p.description)}</p>`:''}${p.image_url?`<img src="${safe(p.image_url)}" alt="${safe(p.title)}" loading="lazy">`:''}${productName?`<b>${safe(productName)}</b>`:''}${priceHtml}${canBuy?`<button type="button" onclick="addCart(${Number(p.product_id)})">🛒 अभी खरीदें</button>`:(p.product_id?'<small style="color:#b42318">स्टॉक उपलब्ध नहीं</small>':'')}</article>`;
+    const titleKey=String(p.title||'').trim().toLocaleLowerCase('hi-IN');const titleHtml=shownTitles.has(titleKey)?'':`<h3>🔥 ${safe(p.title)}</h3>`;shownTitles.add(titleKey);
+    return `<article class="promo-card">${titleHtml}${p.description?`<p>${safe(p.description)}</p>`:''}${p.image_url?`<img src="${safe(p.image_url)}" alt="${safe(p.title)}" loading="lazy">`:''}${productName?`<b>${safe(productName)}</b>`:''}${priceHtml}${canBuy?`<button type="button" onclick="addCart(${Number(p.product_id)})">🛒 अभी खरीदें</button>`:(p.product_id?'<small style="color:#b42318">स्टॉक उपलब्ध नहीं</small>':'')}</article>`;
   }).join('');offerPanel.hidden=false;}else{offerPanel.hidden=true;}
   const featurePanel=document.getElementById('featuredPromosPanel');
   const featureBox=document.getElementById('featuredPromos');
@@ -741,10 +714,10 @@ window.open('https://wa.me/917389253333?text='+encodeURIComponent(whatsappMessag
 
 const selectedPayment = document.querySelector('input[name="payment_method"]:checked')?.value || 'Cash on Delivery';
 saveCustomerProfile({name,phone,address,village});
-saveLocalOrder({id:result.order_id,name,phone,total:grand,createdAt:new Date().toISOString(),status:'ऑर्डर प्राप्त'});
+saveLocalOrder({id:result.order_id,total:grand,createdAt:new Date().toISOString(),status:'ऑर्डर प्राप्त',tracking_token:result.tracking_token,items:ids.map(id=>{const p=products.find(x=>Number(x.id)===Number(id));return p?{product_id:Number(id),product_name:p.name,quantity:Number(cart[id])}:null;}).filter(Boolean)});
 messageBox.innerHTML = selectedPayment === 'UPI on Delivery'
-  ? `ऑर्डर नंबर ${safe(result.order_id)} सफलतापूर्वक सेव हो गया। भुगतान सामान मिलने पर UPI ऐप से करें। भुगतान विवरण डिलीवरी के समय दुकान से प्राप्त करें। धन्यवाद!`
-  : `ऑर्डर नंबर ${safe(result.order_id)} सफलतापूर्वक सेव हो गया। भुगतान सामान मिलने पर नकद करें। धन्यवाद!`;
+  ? `ऑर्डर नंबर ${safe(result.order_id)} सफलतापूर्वक सेव हो गया। भुगतान सामान मिलने पर UPI ऐप से करें। आपका निजी ट्रैकिंग कोड इसी डिवाइस में सेव है। धन्यवाद!`
+  : `ऑर्डर नंबर ${safe(result.order_id)} सफलतापूर्वक सेव हो गया। भुगतान सामान मिलने पर नकद करें। आपका निजी ट्रैकिंग कोड इसी डिवाइस में सेव है। धन्यवाद!`;
 
 cart={};
 saveCart();
@@ -763,11 +736,11 @@ showCart();
 loadProducts();
   async function trackOrder(){
   const id = document.getElementById('trackOrderId').value.trim();
-  const phone = document.getElementById('trackPhone').value.trim();
+  const token = document.getElementById('trackToken').value.trim().toLowerCase();
   const result = document.getElementById('trackResult');
 
-  if(!id || !/^\d{10}$/.test(phone)){
-    result.textContent = 'सही ऑर्डर नंबर और 10 अंकों का मोबाइल नंबर भरें।';
+  if(!id || !/^[a-f0-9]{48}$/.test(token)){
+    result.textContent = 'सही ऑर्डर नंबर और निजी ट्रैकिंग कोड भरें।';
     return;
   }
 
@@ -775,7 +748,7 @@ loadProducts();
 
   try{
     const response = await fetch(
-      `/api/orders/${encodeURIComponent(id)}/status?phone=${encodeURIComponent(phone)}`
+      `/api/orders/${encodeURIComponent(id)}/status?token=${encodeURIComponent(token)}`
     );
     const data = await response.json();
 
