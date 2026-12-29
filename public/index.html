@@ -162,6 +162,12 @@ main{max-width:1200px;margin:auto;padding:10px clamp(12px,2vw,24px) 28px}h2{colo
 <div id="cart">अभी कोई सामान नहीं जोड़ा गया है।</div>
 <div id="bill" class="total"></div>
 </section>
+<section class="panel" id="referralPanel" style="border-top-color:#16a34a">
+<h2>🎁 दोस्तों को जय इंटरप्राइजेस बताएं</h2>
+<p>अपना लिंक WhatsApp पर साझा करें। आपके लिंक से आने वाले नए ऑर्डर रेफरल रिपोर्ट में गिने जाएँगे। इनाम/छूट का भुगतान अपने-आप नहीं होगा; ऑफर दुकान द्वारा तय होगा।</p>
+<div id="myReferralLink" style="padding:10px;background:#f0fdf4;border-radius:9px;overflow-wrap:anywhere;font-weight:700"></div>
+<button type="button" onclick="shareReferralLink()" style="background:linear-gradient(135deg,#16a34a,#087a32);margin-top:10px">📲 WhatsApp पर शेयर करें</button>
+</section>
 <section class="panel" id="orderHistoryPanel">
 <h2>🧾 आपके पिछले ऑर्डर</h2>
 <p>इस मोबाइल/ब्राउज़र से किए गए ऑर्डर यहाँ दिखेंगे। निजी ऑर्डर देखने के लिए मोबाइल नंबर पर्याप्त सत्यापन नहीं है, इसलिए पूरी हिस्ट्री केवल इसी डिवाइस में रखी जाती है।</p>
@@ -682,6 +688,7 @@ phone:phone,
 address:address,
 village:village,
 payment_method:document.querySelector('input[name="payment_method"]:checked')?.value || 'Cash on Delivery',
+referral_code: sessionStorage.getItem('jay_referral_from') || '',
 items:items
 })
 });
@@ -730,6 +737,31 @@ renderOrderHistory();
 messageBox.textContent='ऑर्डर सेव नहीं हुआ: '+error.message;
 }
 });
+
+// रेफरल लिंक: ग्राहक का निजी कोड इसी डिवाइस में रखा जाता है।
+function getJayReferralCode(){
+  let code=localStorage.getItem('jay_my_referral_code');
+  if(!code){
+    const bytes=new Uint8Array(5);
+    if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+    else for(let i=0;i<bytes.length;i++) bytes[i]=Math.floor(Math.random()*256);
+    code=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('').toUpperCase().slice(0,10);
+    localStorage.setItem('jay_my_referral_code',code);
+  }
+  return code;
+}
+function shareReferralLink(){
+  const link=location.origin+location.pathname+'?ref='+encodeURIComponent(getJayReferralCode());
+  const msg='जय इंटरप्राइजेस से घर बैठे सामान मंगाएँ। तेज़ डिलीवरी और भरोसेमंद सेवा। इस लिंक से दुकान देखें: '+link;
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+(function initJayReferral(){
+  const incoming=new URLSearchParams(location.search).get('ref');
+  if(incoming && /^[A-Za-z0-9]{6,12}$/.test(incoming)) sessionStorage.setItem('jay_referral_from',incoming.toUpperCase());
+  const el=document.getElementById('myReferralLink');
+  if(el) el.textContent=location.origin+location.pathname+'?ref='+getJayReferralCode();
+})();
+
 renderSavedCustomer();
 renderOrderHistory();
 showCart();
