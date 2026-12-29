@@ -178,7 +178,7 @@ async function initDatabase() {
 
   // पुराने डेटाबेस में id पर लगी singleton CHECK पाबंदी कई ऑफर सेव होने से रोकती है।
   // केवल यही पुरानी पाबंदी हटाएँ; किसी ऑफर/ऑर्डर/स्टॉक रिकॉर्ड को नहीं बदलें।
-    await pool.query(`
+  await pool.query(`
     ALTER TABLE storefront_promotions
     DROP CONSTRAINT IF EXISTS storefront_promotions_id_check
   `);
@@ -358,7 +358,7 @@ app.post('/api/admin/promotions', requireAdmin, async (req, res) => {
     const b = req.body || {};
     const id = Number(b.id || 0);
     const kind = String(b.kind || 'offer');
-        const title = String(b.title || '').trim().slice(0, 120);
+    const title = String(b.title || '').trim().slice(0, 120);
     const description = String(b.description || '').trim().slice(0, 600);
     const productId = b.product_id ? Number(b.product_id) : null;
     let productName = String(b.product_name || '').trim().slice(0, 120);
@@ -538,7 +538,7 @@ if (!allowedPaymentMethods.includes(payment_method)) {
         LEFT JOIN LATERAL (
           SELECT sp.offer_price
           FROM storefront_promotions sp
-                    WHERE sp.product_id = p.id AND sp.active = TRUE
+          WHERE sp.product_id = p.id AND sp.active = TRUE
             AND sp.offer_price IS NOT NULL AND sp.offer_price >= 0
             AND sp.offer_price < p.price
             AND (sp.starts_at IS NULL OR sp.starts_at <= CURRENT_DATE)
@@ -564,7 +564,7 @@ if (!allowedPaymentMethods.includes(payment_method)) {
 
     const deliveryFee = total > 500 ? 0 : 10;
 
-
+    
     // हर नए ऑर्डर के लिए अलग, अनुमान न लगाया जा सकने वाला निजी ट्रैकिंग कोड।
     const trackingToken = crypto.randomBytes(24).toString('hex');
     const order = await client.query(
@@ -718,7 +718,7 @@ app.get('/api/admin/orders', requireAdmin, async (req, res) => {
               json_build_object(
                 'product_name', oi.product_name,
                 'price', oi.price,
-              'quantity', oi.quantity
+                'quantity', oi.quantity
               )
             )
             FROM order_items oi
@@ -841,3 +841,519 @@ app.get('/api/admin/monthly-profit', requireAdmin, async (req, res) => {
     res.status(500).json({ error: 'महीने की रिपोर्ट लोड नहीं हुई' });
   }
 });
+app.get('/api/admin/profit-range', requireAdmin, async (req, res) => {
+  try {
+    const { from, to } = req.query;
+
+    if (
+      !from || !to ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(from) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(to) ||
+      from > to
+    ) {
+      return res.status(400).json({ error: 'सही तारीख चुनें' });
+    }
+
+    const result = await pool.query(`
+      SELECT
+        COALESCE(SUM(oi.price * oi.quantity), 0) AS sales,
+        COALESCE(SUM(
+          (CASE WHEN oi.cost_price > 0
+          THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END)
+          * oi.quantity
+        ), 0) AS cost,
+        COALESCE(SUM(
+          (oi.price - CASE WHEN oi.cost_price > 0
+          THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END)
+          * oi.quantity
+        ), 0) AS profit
+      FROM order_items oi
+      JOIN orders o ON o.id = oi.order_id
+      LEFT JOIN products p ON p.id = oi.product_id
+      WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
+        AND o.created_at >= $1::date
+        AND o.created_at < ($2::date + INTERVAL '1 day')
+    `, [from, to]);
+
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'अवधि की रिपोर्ट लोड नहीं हुई' });
+  }
+});
+app.get('/api/admin/profit-by-date', requireAdmin, async (req, res) => {
+  try {
+    const { date } = req.query;
+
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return res.status(400).json({ error: 'सही तारीख चुनें' });
+    }
+
+    const result = await pool.query(`
+      SELECT
+        COALESCE(SUM(oi.price * oi.quantity), 0) AS sales,
+        COALESCE(SUM(
+          (CASE WHEN oi.cost_price > 0
+          THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END)
+          * oi.quantity
+        ), 0) AS cost,
+        COALESCE(SUM(
+          (oi.price - CASE WHEN oi.cost_price > 0
+          THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END)
+          * oi.quantity
+        ), 0) AS profit
+      FROM order_items oi
+      JOIN orders o ON o.id = oi.order_id
+      LEFT JOIN products p ON p.id = oi.product_id
+      WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
+        AND o.created_at >= $1::date
+        AND o.created_at < ($1::date + INTERVAL '1 day')
+    `, [date]);
+
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'तारीख की रिपोर्ट लोड नहीं हुई' });
+  }
+});
+app.get('/api/admin/profit', requireAdmin, async (req, res) => {
+  try {
+    const summary = await pool.query(`
+      SELECT
+        COALESCE(SUM(oi.price * oi.quantity), 0) AS total_sales,
+        COALESCE(SUM(
+  (CASE WHEN oi.cost_price > 0 THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END) * oi.quantity
+), 0) AS total_cost,
+        COALESCE(SUM(
+  (oi.price - CASE WHEN oi.cost_price > 0 THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END) * oi.quantity
+), 0) AS gross_profit
+      FROM order_items oi
+JOIN orders o ON o.id = oi.order_id
+LEFT JOIN products p ON p.id = oi.product_id
+      WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
+    `);
+const dailyProfit = await pool.query(`
+  SELECT
+    COALESCE(SUM(oi.price * oi.quantity), 0) AS sales,
+    COALESCE(SUM(
+      (CASE WHEN oi.cost_price > 0 THEN oi.cost_price
+      ELSE COALESCE(p.cost_price, 0) END) * oi.quantity
+    ), 0) AS cost,
+    COALESCE(SUM(
+      (oi.price - CASE WHEN oi.cost_price > 0 THEN oi.cost_price
+      ELSE COALESCE(p.cost_price, 0) END) * oi.quantity
+    ), 0) AS profit
+  FROM order_items oi
+  JOIN orders o ON o.id = oi.order_id
+  LEFT JOIN products p ON p.id = oi.product_id
+  WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
+    AND o.created_at >= CURRENT_DATE
+`);
+
+const weeklyProfit = await pool.query(`
+  SELECT
+    COALESCE(SUM(oi.price * oi.quantity), 0) AS sales,
+    COALESCE(SUM(
+      (CASE WHEN oi.cost_price > 0 THEN oi.cost_price
+      ELSE COALESCE(p.cost_price, 0) END) * oi.quantity
+    ), 0) AS cost,
+    COALESCE(SUM(
+      (oi.price - CASE WHEN oi.cost_price > 0 THEN oi.cost_price
+      ELSE COALESCE(p.cost_price, 0) END) * oi.quantity
+    ), 0) AS profit
+  FROM order_items oi
+  JOIN orders o ON o.id = oi.order_id
+  LEFT JOIN products p ON p.id = oi.product_id
+  WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
+    AND o.created_at >= DATE_TRUNC('week', CURRENT_DATE)
+`);
+
+const monthlyProfit = await pool.query(`
+  SELECT
+    COALESCE(SUM(oi.price * oi.quantity), 0) AS sales,
+    COALESCE(SUM(
+      (CASE WHEN oi.cost_price > 0 THEN oi.cost_price
+      ELSE COALESCE(p.cost_price, 0) END) * oi.quantity
+    ), 0) AS cost,
+    COALESCE(SUM(
+      (oi.price - CASE WHEN oi.cost_price > 0 THEN oi.cost_price
+      ELSE COALESCE(p.cost_price, 0) END) * oi.quantity
+    ), 0) AS profit
+  FROM order_items oi
+  JOIN orders o ON o.id = oi.order_id
+  LEFT JOIN products p ON p.id = oi.product_id
+  WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
+    AND o.created_at >= DATE_TRUNC('month', CURRENT_DATE)
+`);
+    const products = await pool.query(`
+      SELECT
+        MIN(TRIM(oi.product_name)) AS product_name,
+        SUM(oi.quantity) AS total_quantity,
+        SUM(oi.price * oi.quantity) AS total_sales,
+        SUM((CASE WHEN oi.cost_price > 0 THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END) * oi.quantity) AS total_cost,
+        SUM((oi.price - CASE WHEN oi.cost_price > 0 THEN oi.cost_price ELSE COALESCE(p.cost_price, 0) END) * oi.quantity) AS gross_profit
+      FROM order_items oi
+      JOIN orders o ON o.id = oi.order_id
+      LEFT JOIN products p ON p.id = oi.product_id
+      WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
+      GROUP BY LOWER(TRIM(oi.product_name))
+      ORDER BY gross_profit DESC
+    `);
+res.json({
+  ...summary.rows[0],
+  today: dailyProfit.rows[0],
+  week: weeklyProfit.rows[0],
+  month: monthlyProfit.rows[0],
+  products: products.rows
+});
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'मुनाफा रिपोर्ट लोड नहीं हुई' });
+  }
+});
+
+app.get('/api/admin/top-products', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        MIN(TRIM(oi.product_name)) AS product_name,
+        SUM(oi.quantity) AS total_quantity,
+        SUM(oi.price * oi.quantity) AS total_sales
+      FROM order_items oi
+      JOIN orders o ON o.id = oi.order_id
+      WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
+      GROUP BY LOWER(TRIM(oi.product_name))
+      ORDER BY total_quantity DESC
+      LIMIT 10
+    `);
+
+    res.json(result.rows);
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'टॉप सामान की रिपोर्ट लोड नहीं हुई' });
+  }
+});
+
+
+app.get('/api/admin/customers', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT o.phone,
+             MAX(o.customer_name) AS customer_name,
+             MAX(NULLIF(o.village, '')) AS village,
+             COUNT(*)::int AS order_count,
+             COALESCE(SUM(o.total + o.delivery_fee), 0) AS total_spent,
+             MAX(o.created_at) AS last_order_at
+      FROM orders o
+      WHERE o.id > COALESCE((
+        SELECT setting_value::bigint FROM app_settings
+        WHERE setting_key = 'test_orders_through_id'
+      ), 0)
+        AND BTRIM(o.status) != 'रद्द'
+      GROUP BY o.phone
+      ORDER BY order_count DESC, last_order_at DESC
+    `);
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Customer list error:', error);
+    res.status(500).json({ error: 'ग्राहक सूची लोड नहीं हुई' });
+  }
+});
+
+app.get('/api/admin/products', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        id,
+        name,
+        name_en,
+        price,
+        image,
+        cost_price,
+        (price - cost_price) AS profit_per_item,
+        category,
+        stock,
+        active
+      FROM products
+      ORDER BY id DESC
+    `);
+
+    res.json(result.rows);
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'सामान की सूची लोड नहीं हुई' });
+  }
+});
+
+app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
+  const allowed = ['नया', 'स्वीकार', 'तैयार', 'रास्ते में', 'डिलीवर', 'रद्द'];
+  const { status } = req.body;
+
+  if (!allowed.includes(status)) {
+    return res.status(400).json({ error: 'गलत स्थिति' });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    const order = await client.query(
+      'SELECT id, status FROM orders WHERE id = $1 FOR UPDATE',
+      [req.params.id]
+    );
+
+    if (!order.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'ऑर्डर नहीं मिला' });
+    }
+
+    const oldStatus = order.rows[0].status;
+
+    if (oldStatus === 'रद्द' && status !== 'रद्द') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'रद्द ऑर्डर दोबारा शुरू नहीं किया जा सकता' });
+    }
+
+    if (oldStatus !== 'रद्द' && status === 'रद्द') {
+      const items = await client.query(
+        `SELECT product_id, SUM(quantity) AS quantity
+         FROM order_items
+         WHERE order_id = $1 AND product_id IS NOT NULL
+         GROUP BY product_id`,
+        [req.params.id]
+      );
+
+      for (const item of items.rows) {
+        await client.query(
+          'UPDATE products SET stock = stock + $1 WHERE id = $2',
+          [Number(item.quantity), item.product_id]
+        );
+      }
+    }
+
+    await client.query(
+   'UPDATE orders SET status = $1, updated_at = NOW() WHERE id = $2',
+      [status, req.params.id]
+    );
+
+    await client.query('COMMIT');
+
+    res.json({ message: 'स्थिति अपडेट हो गई' });
+
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error(error);
+    res.status(500).json({ error: 'अपडेट नहीं हुआ' });
+
+  } finally {
+    client.release();
+  }
+});
+app.post('/api/admin/products', requireAdmin, async (req, res) => {
+  const { name, name_en, price, cost_price, category, image, stock } = req.body;
+
+  if (!name || !Number.isFinite(Number(price)) || Number(price) < 0) {
+    return res.status(400).json({ error: 'सामान का नाम और सही कीमत भरें' });
+  }
+
+  try {
+    const cleanName = String(name)
+  .normalize('NFC')
+  .trim()
+  .replace(/\s+/g, ' ');
+const finalName = cleanName.replace(/धुप/g, 'धूप');
+const duplicate = await pool.query(
+  `SELECT id FROM products
+  WHERE LOWER(REPLACE(TRIM(name), 'ु', 'ू')) =
+      LOWER(REPLACE(TRIM($1), 'ु', 'ू'))
+   LIMIT 1`,
+  [finalName]
+);
+
+if (duplicate.rowCount > 0) {
+  return res.status(409).json({
+    error: 'इस नाम का सामान पहले से मौजूद है। दूसरा नाम लिखें।'
+  });
+}
+    const result = await pool.query(
+      `INSERT INTO products
+       (name, name_en, price, cost_price, category, image, stock)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING *`,
+      [
+        finalName,
+        name_en || '',
+        price,
+        Math.max(0, Number(req.body.cost_price) || 0),
+        category || '',
+        image || '',
+        Math.max(0, parseInt(stock, 10) || 0)
+      ]
+    );
+res.status(201).json(result.rows[0]);
+      } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'सामान सेव नहीं हुआ' });
+  }
+});
+app.patch('/api/admin/products/:id/stock', requireAdmin, async (req, res) => {
+  const stock = Number(req.body.stock);
+  const id = Number(req.params.id);
+
+  if (!Number.isInteger(stock) || stock < 0) {
+    return res.status(400).json({ error: 'सही स्टॉक मात्रा भरें' });
+  }
+
+  try {
+    const result = await pool.query(
+      'UPDATE products SET stock = $1 WHERE id = $2 RETURNING *',
+      [stock, id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'सामान नहीं मिला' });
+    }
+
+    res.json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: 'स्टॉक अपडेट नहीं हुआ' });
+  }
+});
+
+app.patch('/api/admin/products/:id', requireAdmin, async (req, res) => {
+  const { name, name_en, price, cost_price, category, image, active } = req.body;
+
+  try {
+    const cleanName = name == null
+      ? null
+      : String(name).normalize('NFC').trim().replace(/\s+/g, ' ');
+
+    const finalName = cleanName == null
+      ? null
+      : cleanName.replace(/धुप/g, 'धूप');
+
+    if (finalName) {
+      const duplicate = await pool.query(
+        `SELECT id FROM products
+         WHERE LOWER(REPLACE(TRIM(name), 'धुप', 'धूप')) =
+               LOWER(REPLACE(TRIM($1), 'धुप', 'धूप'))
+           AND id != $2
+         LIMIT 1`,
+        [finalName, req.params.id]
+      );
+
+      if (duplicate.rowCount > 0) {
+        return res.status(409).json({
+          error: 'इस नाम का दूसरा सामान पहले से मौजूद है।'
+        });
+      }
+    }
+
+    const result = await pool.query(
+      `UPDATE products
+       SET name = COALESCE($1, name),
+           name_en = COALESCE($2, name_en),
+           price = COALESCE($3, price),
+           cost_price = COALESCE($4, cost_price),
+           category = COALESCE($5, category),
+           image = COALESCE($6, image),
+           active = COALESCE($7, active)
+       WHERE id = $8 RETURNING *`,
+      [
+        finalName,
+        name_en ?? null,
+        price ?? null,
+        cost_price ?? null,
+        category ?? null,
+        image ?? null,
+        active ?? null,
+        req.params.id
+      ]
+    );
+
+    if (!result.rowCount) {
+      return res.status(404).json({ error: 'सामान नहीं मिला' });
+    }
+
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'सामान अपडेट नहीं हुआ' });
+  }
+});
+
+app.delete('/api/admin/products/:id', requireAdmin, async (req, res) => {
+  try {
+    await pool.query('UPDATE products SET active = 0 WHERE id = $1', [req.params.id]);
+    res.json({ message: 'सामान हटाया गया' });
+  } catch (error) {
+    res.status(500).json({ error: 'सामान हटाया नहीं जा सका' });
+  }
+});
+
+app.get('/api/admin/push-public-key', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT public_key FROM push_vapid_keys WHERE id = 1'
+    );
+
+    if (!result.rows.length) {
+      return res.status(500).json({ error: 'Push key नहीं मिली' });
+    }
+
+    res.json({ publicKey: result.rows[0].public_key });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Push key नहीं मिली' });
+  }
+});
+
+app.post('/api/admin/push-subscribe', requireAdmin, async (req, res) => {
+  const subscription = req.body;
+
+  if (!subscription || !subscription.endpoint || !subscription.keys) {
+    return res.status(400).json({ error: 'गलत subscription' });
+  }
+
+  try {
+    await pool.query(
+      'INSERT INTO push_subscriptions (subscription) VALUES ($1)',
+      [JSON.stringify(subscription)]
+    );
+
+    res.json({ message: 'Push notification चालू हो गया' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Subscription सेव नहीं हुआ' });
+  }
+});
+
+app.get('/api/test', (req, res) => {
+  res.json({ message: 'API सही चल रही है' });
+});
+app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+async function start() {
+  try {
+    await initDatabase();
+
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Jay Enterprises running on port ${PORT}`);
+    });
+
+  } catch (error) {
+    console.error('Database initialization failed:', error);
+    process.exit(1);
+  }
+}
+start();
