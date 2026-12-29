@@ -114,6 +114,7 @@ button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
   <button class="nav-orders" type="button" onclick="showPanel('ordersPanel'); loadOrders()">🛒 ऑर्डर (<span id="newOrderCount">0</span>)</button>
   <button class="nav-promos" type="button" onclick="showPanel('promotionsPanel'); loadPromotions()">🔥 ऑफर / विज्ञापन</button>
   <button class="nav-customers" type="button" onclick="showPanel('customersPanel'); loadCustomers()">👥 ग्राहक</button>
+  <button class="nav-customers" type="button" onclick="showPanel('referralsPanel');loadReferrals()">🎁 रेफरल रिपोर्ट</button>
   <button class="nav-logout" type="button" onclick="logout()">↪ लॉगआउट</button>
 </nav>
 <div class="admin-tools">
@@ -301,6 +302,12 @@ button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
   <input class="list-search" id="customerSearch" type="search" placeholder="🔎 ग्राहक, मोबाइल या गाँव खोजें..." oninput="filterAdminList('customerList',this.value)">
   <div id="customerSummary"></div>
   <div id="customerList">ग्राहक सूची लोड हो रही है...</div>
+</div>
+
+<div class="box panel referralsPanel" id="referralsPanel">
+  <h3>🎁 रेफरल रिपोर्ट</h3>
+  <p>ग्राहक के साझा लिंक से आए नए वास्तविक ऑर्डर यहाँ दिखेंगे। टेस्ट ऑर्डर इस रिपोर्ट में शामिल नहीं हैं। किसी भी इनाम/छूट का निर्णय और भुगतान मैनुअल रहेगा।</p>
+  <div id="referralList">रेफरल रिपोर्ट लोड हो रही है...</div>
 </div>
 
 <div class="box panel ordersPanel">
@@ -1126,6 +1133,16 @@ async function deleteProduct(id){
   } catch(e){
     alert(e.message);
   }
+}
+
+async function loadReferrals(){
+  const box=$('referralList'); if(!box)return;
+  box.textContent='रेफरल रिपोर्ट लोड हो रही है...';
+  try{
+    const rows=await api('/api/admin/referrals');
+    if(!rows.length){box.innerHTML='<p>अभी कोई वास्तविक रेफरल ऑर्डर नहीं आया है।</p>';return;}
+    box.innerHTML=rows.map(r=>`<div class="item"><h3>कोड: ${escapeHtml(r.referral_code)}</h3><b>ऑर्डर:</b> ${Number(r.order_count||0)}<br><b>नए ग्राहक:</b> ${Number(r.referred_customers||0)}<br><b>ऑर्डर राशि:</b> ₹${Number(r.order_value||0).toFixed(2)}<br><b>अंतिम ऑर्डर:</b> ${r.last_order_at?new Date(r.last_order_at).toLocaleString('hi-IN'):'—'}</div>`).join('');
+  }catch(e){box.textContent=e.message||'रेफरल रिपोर्ट लोड नहीं हुई';}
 }
 
 async function loadCustomers(){
