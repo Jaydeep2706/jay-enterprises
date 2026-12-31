@@ -141,17 +141,6 @@ async function initDatabase() {
     ON CONFLICT (setting_key) DO NOTHING
   `);
 
-  // Referral attribution: nullable column, existing orders remain unchanged.
-  await pool.query(`
-    ALTER TABLE orders
-      ADD COLUMN IF NOT EXISTS referred_by_code TEXT
-  `);
-  await pool.query(`
-    CREATE INDEX IF NOT EXISTS idx_orders_referred_by_code
-    ON orders (referred_by_code)
-    WHERE referred_by_code IS NOT NULL AND referred_by_code <> ''
-  `);
-
   // पुराने storefront_promotions टेबल का सुरक्षित schema upgrade.
   // CREATE TABLE IF NOT EXISTS मौजूदा टेबल में नए कॉलम नहीं जोड़ता।
   // पुराने टेबल में id पर SERIAL/IDENTITY default नहीं था; नया ऑफर सेव करते समय id NULL हो रहा था।
@@ -511,10 +500,8 @@ app.post('/api/orders', async (req, res) => {
   address,
   village,
   items,
-  payment_method = 'Cash on Delivery',
-  referral_code = ''
+  payment_method = 'Cash on Delivery'
 } = req.body;
-const referredByCode = String(referral_code || '').trim().toUpperCase().slice(0, 40);
 
 const allowedPaymentMethods = ['Cash on Delivery', 'UPI on Delivery'];
 
@@ -582,8 +569,8 @@ if (!allowedPaymentMethods.includes(payment_method)) {
     const trackingToken = crypto.randomBytes(24).toString('hex');
     const order = await client.query(
       `INSERT INTO orders
-       (customer_name, phone, address, village, total, delivery_fee, payment_method, tracking_token, referred_by_code)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, '')) RETURNING id`,
+       (customer_name, phone, address, village, total, delivery_fee, payment_method, tracking_token)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
       [
         customer_name,
         phone,
@@ -592,8 +579,7 @@ if (!allowedPaymentMethods.includes(payment_method)) {
         total,
         deliveryFee,
         payment_method,
-        trackingToken,
-        referredByCode
+        trackingToken
       ]
     );
 
@@ -996,7 +982,7 @@ const monthlyProfit = await pool.query(`
   FROM order_items oi
   JOIN orders o ON o.id = oi.order_id
   LEFT JOIN products p ON p.id = oi.product_id
-  WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
+  WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)WHERE BTRIM(o.status) != 'रद्द' AND o.id > COALESCE((SELECT setting_value::bigint FROM app_settings WHERE setting_key='test_orders_through_id'), 0)
     AND o.created_at >= DATE_TRUNC('month', CURRENT_DATE)
 `);
     const products = await pool.query(`
@@ -1049,55 +1035,6 @@ app.get('/api/admin/top-products', requireAdmin, async (req, res) => {
   }
 });
 
-
-// Referral report: only genuine orders created after the test-order cutoff.
-app.get('/api/admin/referrals', requireAdmin, async (req, res) => {
-  try {
-    const result = await pool.query(`
-      SELECT
-        UPPER(TRIM(o.referred_by_code)) AS referral_code,
-        COUNT(*)::int AS total_orders,
-        COUNT(*) FILTER (WHERE BTRIM(o.status) = 'डिलीवर')::int AS delivered_orders,
-        COUNT(*) FILTER (WHERE BTRIM(o.status) = 'रद्द')::int AS cancelled_orders,
-        COALESCE(SUM(o.total + o.delivery_fee) FILTER (WHERE BTRIM(o.status) <> 'रद्द'), 0)::numeric(12,2) AS total_sales,
-        MAX(o.created_at) AS last_order_at,
-        COALESCE(
-          json_agg(
-            json_build_object(
-              'order_id', o.id,
-              'customer_name', o.customer_name,
-              'phone', o.phone,
-              'village', o.village,
-              'status', o.status,
-              'total', o.total,
-              'delivery_fee', o.delivery_fee,
-              'created_at', o.created_at
-            ) ORDER BY o.created_at DESC
-          ), '[]'::json
-        ) AS orders
-      FROM orders o
-      WHERE o.id > COALESCE((
-        SELECT setting_value::bigint FROM app_settings
-        WHERE setting_key = 'test_orders_through_id'
-      ), 0)
-        AND NULLIF(TRIM(o.referred_by_code), '') IS NOT NULL
-      GROUP BY UPPER(TRIM(o.referred_by_code))
-      ORDER BY last_order_at DESC
-    `);
-    const summary = result.rows.reduce((a, r) => {
-      a.referral_codes += 1;
-      a.total_orders += Number(r.total_orders || 0);
-      a.delivered_orders += Number(r.delivered_orders || 0);
-      a.cancelled_orders += Number(r.cancelled_orders || 0);
-      a.total_sales += Number(r.total_sales || 0);
-      return a;
-    }, { referral_codes: 0, total_orders: 0, delivered_orders: 0, cancelled_orders: 0, total_sales: 0 });
-    res.json({ summary, referrals: result.rows, data: result.rows });
-  } catch (error) {
-    console.error('Referral report error:', error);
-    res.status(500).json({ error: 'रेफरल रिपोर्ट लोड नहीं हुई' });
-  }
-});
 
 app.get('/api/admin/customers', requireAdmin, async (req, res) => {
   try {
